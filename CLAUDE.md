@@ -17,7 +17,11 @@ npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project questtrack
 ```
 
 - On Windows the emulator's Java process can outlive `test:rules` and keep port 8080. Before re-running, stop the `java.exe` whose command line contains `cloud-firestore-emulator`.
-- Pushing to `main` deploys to Pages through `.github/workflows/deploy.yml`, which runs `npm test` and `npm run build`. When a change touches both `firestore.rules` and the app, deploy the rules first, and keep them valid for both the old and the new client.
+- Guardrails live in `.claude/settings.json` and `.claude/hooks/`:
+  - Before a push, a hook runs `npm test` and `npm run build`, plus `npm run test:rules` when `firestore.rules` changed. A failure blocks the push.
+  - Force pushes are denied; Firebase deploys need approval; editing `src/styles/quest.css` asks first.
+  - Hooks react to command *text*, so don't put push or deploy commands inside test commands. Feed hook tests from payload files.
+- Pushing to `main` deploys to Pages through `.github/workflows/deploy.yml`, which runs `npm test`, `npm run test:rules` (with Java) and `npm run build`. When a change touches both `firestore.rules` and the app, deploy the rules first, and keep them valid for both the old and the new client.
 
 ## Architecture
 
