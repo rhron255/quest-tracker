@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kid · Quest Board</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <header style="padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 class="t-h1">Hi, Sam!</h1>
+      <span class="chip chip-primary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>3 quests today</span>
+    </div>
+    <div class="balance">
+      <div class="coin lg">$</div>
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span class="lbl">My treasure</span>
+        <span class="amt">{{ balanceText }}</span>
+      </div>
+      <a href="KidRedeem.html" class="btn btn-gold btn-lg" style="padding: 0 18px">Redeem</a>
+    </div>
+  </header>
+
+  <main class="content" style="gap: 12px">
+    <h2 class="section-label">Quest board</h2>
+    <sc-for list="{{ quests }}" as="q" hint-placeholder-count="5">
+      <article class="quest {{ q.cls }}">
+        <div class="q-icon">
+          <sc-if value="{{ q.iDish }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></sc-if>
+          <sc-if value="{{ q.iShirt }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></sc-if>
+          <sc-if value="{{ q.iDesk }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M5 11v9M19 11v9M8 11V7h5v4M15 7l3-3"/></svg></sc-if>
+          <sc-if value="{{ q.iBed }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V7M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="12" r="2"/></svg></sc-if>
+          <sc-if value="{{ q.iPlant }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8M12 13c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2-5-6-5 0 3 2 5 6 5zM8 21h8"/></svg></sc-if>
+        </div>
+        <div class="q-body">
+          <h3 class="q-title">{{ q.title }}</h3>
+          <sc-if value="{{ q.isAvail }}"><p class="q-desc">{{ q.desc }}</p></sc-if>
+          <sc-if value="{{ q.isPending }}"><span class="chip chip-pending" style="align-self: flex-start; margin-top: 2px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Waiting for approval</span></sc-if>
+          <sc-if value="{{ q.isLocked }}"><span class="chip chip-neutral" style="align-self: flex-start; margin-top: 2px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Done for today · back tomorrow</span></sc-if>
+          <sc-if value="{{ q.isRejected }}"><span class="chip chip-danger" style="align-self: flex-start; margin-top: 2px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Not quite — try again!</span></sc-if>
+          <span class="q-reward"><span class="coin sm">$</span>{{ q.reward }}</span>
+        </div>
+        <div class="q-action">
+          <sc-if value="{{ q.canDo }}"><button class="done-btn" onClick="{{ q.done }}">Done!</button></sc-if>
+        </div>
+      </article>
+    </sc-for>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab active" href="Main.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Board</span></a>
+    <a class="tab" href="KidHistory.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+  </nav>
+
+  <sc-if value="{{ celebrating }}" hint-placeholder-val="{{ false }}">
+    <div class="celebrate" role="status" aria-live="polite">
+      <div class="burst">
+        <span class="fly coin" style="--dx: -70px; --dy: -60px"></span>
+        <span class="fly coin" style="--dx: 72px; --dy: -54px"></span>
+        <span class="fly coin" style="--dx: -80px; --dy: 40px"></span>
+        <span class="fly coin" style="--dx: 76px; --dy: 50px"></span>
+        <span class="fly coin" style="--dx: 0px; --dy: -86px"></span>
+        <div class="coin lg">$</div>
+      </div>
+      <div class="msg">
+        <p class="t-h1">Quest complete!</p>
+        <p class="t-body muted">{{ celebrateText }}</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div class="toast-wrap"><div class="toast" role="status"><svg class="i ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Sent to Mom &amp; Dad for approval</div></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      celebrating: false, toast: false, celebrateText: '',
+      quests: [
+        { id: 'dishes', title: 'Do the dishes', desc: 'Plates and cups into the dishwasher', cents: 100, status: 'avail', icon: 'Dish' },
+        { id: 'laundry', title: 'Help with laundry', desc: 'Fold and put away your clothes', cents: 75, status: 'pending', icon: 'Shirt' },
+        { id: 'bed', title: 'Make your bed', desc: 'Sheets straight, pillow on top', cents: 25, status: 'rejected', icon: 'Bed' },
+        { id: 'desk', title: 'Tidy your desk', desc: 'Books stacked, nothing on the floor', cents: 50, status: 'locked', icon: 'Desk' },
+        { id: 'plants', title: 'Water the plants', desc: 'Living room and kitchen', cents: 50, status: 'avail', icon: 'Plant' }
+      ]
+    };
+  }
+  money(c) { return '$' + (c / 100).toFixed(2); }
+  done(id) {
+    const q = this.state.quests.find(x => x.id === id);
+    this.setState({ celebrating: true, celebrateText: '+' + this.money(q.cents) + ' when a parent approves' });
+    clearTimeout(this.t1); clearTimeout(this.t2);
+    this.t1 = setTimeout(() => {
+      this.setState({ celebrating: false, toast: true, quests: this.state.quests.map(x => x.id === id ? { ...x, status: 'pending' } : x) });
+      this.t2 = setTimeout(() => this.setState({ toast: false }), 2400);
+    }, 1700);
+  }
+  componentWillUnmount() { clearTimeout(this.t1); clearTimeout(this.t2); }
+  renderVals() {
+    const s = this.state;
+    return {
+      theme: this.props.dark ? 'dark' : '',
+      balanceText: '$12.50',
+      celebrating: s.celebrating, celebrateText: s.celebrateText, toast: s.toast,
+      quests: s.quests.map(q => ({
+        title: q.title, desc: q.desc, reward: this.money(q.cents),
+        cls: q.status === 'avail' ? '' : q.status,
+        isAvail: q.status === 'avail', isPending: q.status === 'pending', isLocked: q.status === 'locked', isRejected: q.status === 'rejected',
+        canDo: q.status === 'avail' || q.status === 'rejected',
+        iDish: q.icon === 'Dish', iShirt: q.icon === 'Shirt', iDesk: q.icon === 'Desk', iBed: q.icon === 'Bed', iPlant: q.icon === 'Plant',
+        done: () => this.done(q.id)
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

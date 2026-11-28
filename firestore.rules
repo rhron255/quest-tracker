@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Quest Tracker security rules. See docs/superpowers/specs/2026-11-28-quest-tracker-design.md §5.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function rolePath() { return /databases/$(database)/documents/roles/$(myEmail()); }
+    function hasRole() { return signedIn() && exists(rolePath()); }
+    function role() { return get(rolePath()).data.role; }
+    function isAdmin() { return hasRole() && role() == 'admin'; }
+    function isParent() { return hasRole() && role() in ['parent', 'admin']; }
+    function isKid() { return hasRole() && role() == 'kid'; }
+    function isFamily() { return hasRole(); }
+
+    function d() { return request.resource.data; }
+    function onlyChanges(keys) { return d().diff(resource.data).affectedKeys().hasOnly(keys); }
+    function isPositiveCents(v) { return v is int && v > 0; }
+
+    // ---- roles/{email} ------------------------------------------------------
+    match /roles/{email} {
+      function validRole() {
+        return d().keys().hasOnly(['name', 'role', 'uid'])
+          && d().name is string && d().name.size() > 0
+          && d().role in ['admin', 'parent', 'kid'];
+      }
+      allow read: if isParent() || (signedIn() && email == myEmail());
+      allow create: if validRole() && (isAdmin() || (isParent() && d().role != 'admin'));
+      allow update: if validRole() && (
+        isAdmin()
+        || (isParent() && resource.data.role != 'admin' && d().role != 'admin')
+        // anyone may record their own uid on first sign-in
+        || (signedIn() && email == myEmail() && onlyChanges(['uid']) && d().uid == request.auth.uid)
+      );
+      allow delete: if isAdmin() || (isParent() && resource.data.role != 'admin');
+    }
+
+    // ---- quests/{id} --------------------------------------------------------
+    match /quests/{id} {
+      function validQuest() {
+        return d().title is string && d().title.size() > 0
+          && isPositiveCents(d().rewardCents)
+          && d().oncePerDay is bool && d().active is bool;
+      }
+      allow read: if isFamily();
+      allow create, update: if isAdmin() || (isParent() && validQuest());
+      allow delete: if isAdmin();
+    }
+
+    // ---- completions/{id} ---------------------------------------------------
+    match /completions/{id} {
+      allow read: if isParent() || (isKid() && resource.data.kidUid == request.auth.uid);
+      allow create: if isAdmin() || (
+        isKid()
+        && d().keys().hasOnly(['questId', 'questTitle', 'rewardCents', 'kidUid', 'kidName', 'status', 'submittedAt'])
+        && d().kidUid == request.auth.uid
+        && d().status == 'pending'
+        && d().submittedAt is int
+        && get(/databases/$(database)/documents/quests/$(d().questId)).data.active == true
+        && get(/databases/$(database)/documents/quests/$(d().questId)).data.rewardCents == d().rewardCents
+      );
+      allow update: if isAdmin() || (
+        isParent()
+        && onlyChanges(['status', 'reviewedBy', 'reviewedAt'])
+        && d().status in ['pending', 'approved', 'rejected']
+      );
+      allow delete: if isParent();
+    }
+
+    // ---- redemptions/{id} ---------------------------------------------------
+    match /redemptions/{id} {
+      allow read: if isParent() || (isKid() && resource.data.kidUid == request.auth.uid);
+      allow create: if isAdmin() || (
+        isKid()
+        && d().keys().hasOnly(['kidUid', 'amountCents', 'note', 'createdAt'])
+        && d().kidUid == request.auth.uid
+        && isPositiveCents(d().amountCents)
+        && d().createdAt is int
+      );
+      allow update: if isAdmin();
+      allow delete: if isParent();
+    }
+
+    // ---- adjustments/{id} (admin-only corrections) --------------------------
+    match /adjustments/{id} {
+      allow read: if isParent() || (isKid() && resource.data.kidUid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+  }
+}

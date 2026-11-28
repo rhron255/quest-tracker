@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px; text-align: center">
+    <div style="position: relative; width: 140px; height: 140px; border-radius: 40px; background: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg)">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 64px; height: 64px; color: var(--on-primary)"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg>
+      <span class="coin lg" style="position: absolute; right: -14px; bottom: -14px">$</span>
+    </div>
+    <h1 class="t-display" style="margin-top: 12px">Quest Tracker</h1>
+    <p class="t-body muted" style="max-width: 260px">Do quests. Earn coins. Treat yourself.</p>
+  </main>
+  <div style="padding: 0 24px 48px; display: flex; flex-direction: column; gap: 12px">
+    <button class="btn btn-secondary btn-lg btn-block" style="border-width: 2px">
+      <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-3); display: inline-flex; align-items: center; justify-content: center; font: 800 13px/1 var(--f-body)">G</span>
+      Sign in with Google
+    </button>
+    <p class="t-small muted" style="text-align: center">Only for our family. Ask a parent if you can't get in.</p>
+  </div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>

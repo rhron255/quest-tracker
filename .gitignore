@@ -1,0 +1,9 @@
+node_modules
+dist
+*.log
+.firebase
+firestore-debug.log
+ui-debug.log
+.env.local
+.playwright-mcp
+tsconfig.tsbuildinfo

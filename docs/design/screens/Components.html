@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component specs</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt {{ theme }}" style="width: 1280px; height: 1400px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 24px">
+  <div><h1 class="t-display">Components</h1><p class="t-body muted">Built from the tokens. Touch targets ≥ 44px; kid actions ≥ 52px.</p></div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start">
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Quest card</h2><p class="t-small muted">Radius lg 16, 2px border. State sets border + fill: pending = amber, locked = dashed neutral, rejected = danger border. Done! shows on available and rejected.</p></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="t-cap muted">Available</span><article class="quest "><div class="q-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></div><div class="q-body"><h3 class="q-title">Do the dishes</h3><p class="q-desc">Plates and cups into the dishwasher</p><span class="q-reward"><span class="coin sm">$</span>$1.00</span></div><div class="q-action"><button class="done-btn">Done!</button></div></article></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="t-cap muted">Waiting for approval</span><article class="quest pending"><div class="q-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="q-body"><h3 class="q-title">Do the dishes</h3><span class="chip chip-pending" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Waiting for approval</span><span class="q-reward"><span class="coin sm">$</span>$1.00</span></div><div class="q-action"></div></article></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="t-cap muted">Locked for today</span><article class="quest locked"><div class="q-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="q-body"><h3 class="q-title">Do the dishes</h3><span class="chip chip-neutral" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Done for today · back tomorrow</span><span class="q-reward"><span class="coin sm">$</span>$1.00</span></div><div class="q-action"></div></article></div><div style="display: flex; flex-direction: column; gap: 6px"><span class="t-cap muted">Just rejected</span><article class="quest rejected"><div class="q-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></div><div class="q-body"><h3 class="q-title">Do the dishes</h3><span class="chip chip-danger" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Not quite — try again!</span><span class="q-reward"><span class="coin sm">$</span>$1.00</span></div><div class="q-action"><button class="done-btn">Done!</button></div></article></div></section>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Balance badge</h2><p class="t-small muted">Gold-soft fill, 2px gold border, radius xl. Amount: Fredoka 40, tabular numbers.</p></div><div class="balance"><div class="coin lg">$</div><div style="flex: 1; display: flex; flex-direction: column"><span class="lbl">My treasure</span><span class="amt">$12.50</span></div><button class="btn btn-gold btn-lg" style="padding: 0 18px">Redeem</button></div>
+<div style="display: flex; gap: 10px; align-items: center"><span class="chip chip-gold" style="height: 36px; font-size: 15px; padding: 0 12px"><span class="coin sm">$</span>$12.50</span><span class="t-small muted">Compact (headers)</span></div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Buttons &amp; chips</h2><p class="t-small muted">Height 44 (sm 36, lg 56). Chips 26 high, pill radius.</p></div><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button class="btn btn-primary">Primary</button><button class="btn btn-secondary">Secondary</button><button class="btn btn-ghost">Ghost</button><button class="btn btn-success">Approve</button><button class="btn btn-danger-soft">Reject</button><button class="btn btn-danger">Delete</button><button class="btn btn-gold">Redeem</button><button class="done-btn">Done!</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip chip-neutral">neutral</span><span class="chip chip-primary">Once a day</span><span class="chip chip-success">Approved</span><span class="chip chip-pending">Pending</span><span class="chip chip-danger">Rejected</span><span class="chip chip-gold">$0.50</span></div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Confirm dialog</h2><p class="t-small muted">For delete, reject-all and undo. Destructive action on the right, in danger.</p></div><div style="background: var(--scrim); border-radius: 20px; padding: 28px; display: flex; justify-content: center"><div class="dialog" role="alertdialog" aria-labelledby="cd-t" style="width: 320px">
+<div class="avatar" style="background: var(--danger-soft); color: var(--danger)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></div>
+<h3 id="cd-t" class="t-h2">Undo this redemption?</h3><p class="t-small muted">$5.00 goes back to Sam's balance and the redemption is removed from his history.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px"><button class="btn btn-secondary">Cancel</button><button class="btn btn-danger">Undo</button></div></div></div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Toast</h2><p class="t-small muted">Bottom, above tab bar. 2.4s auto-dismiss. Inverted surface.</p></div><div class="toast" role="status"><svg class="i ok" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M5 12l5 5L20 7"/></svg>Approved · +$1.00 to Sam</div>
+<div class="toast" role="alert"><svg class="i bad" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M6 6l12 12M18 6L6 18"/></svg>Couldn't save. Check your connection.</div></section>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Bottom tabs</h2><p class="t-small muted">Active tab: primary color + soft pill. Approvals shows a danger count badge. Parents get 5 tabs (Home first); admins get a 6th.</p></div><div style="display: flex; flex-direction: column; gap: 12px"><span class="t-cap muted">Kid</span><div style="width: 390px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border)">  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="Main.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Board</span></a>
+    <a class="tab active" href="KidHistory.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+  </nav></div>
+<span class="t-cap muted">Parent</span><div style="width: 390px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border)">  <nav class="tabbar" aria-label="Main">
+    <a class="tab active" href="ParentHome.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a class="tab" href="ParentApprovals.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span class="count">3</span><span>Approvals</span></a>
+    <a class="tab" href="ParentQuests.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Quests</span></a>
+    <a class="tab" href="ParentLedger.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5"/></svg><span>Ledger</span></a>
+    <a class="tab" href="ParentFamily.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Family</span></a>
+  </nav></div>
+<span class="t-cap muted">Admin</span><div style="width: 390px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border)">  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="ParentHome.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a class="tab" href="ParentApprovals.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span class="count">3</span><span>Approvals</span></a>
+    <a class="tab" href="ParentQuests.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Quests</span></a>
+    <a class="tab" href="ParentLedger.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5"/></svg><span>Ledger</span></a>
+    <a class="tab" href="ParentFamily.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Family</span></a>
+    <a class="tab active" href="AdminMobile.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Admin</span></a>
+  </nav></div></div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Offline / error banner</h2><p class="t-small muted">Pinned under the header, amber.</p></div><div class="banner" style="border-radius: 12px; border: 1px solid var(--pending)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>You're offline. Changes will sync when you're back.</div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Empty state</h2><p class="t-small muted">Icon in a 120px soft circle + one line.</p></div><div class="empty" style="padding: 8px; gap: 10px"><div class="art" style="width: 88px; height: 88px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 40px; height: 40px"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg></div><p class="t-h3">No quests right now</p></div></section>
+      <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: none; "><div><h2 class="t-h2">Loading skeleton</h2><p class="t-small muted">Same footprint as the real card, surface-2 blocks.</p></div><div class="quest" style="box-shadow: none" aria-hidden="true"><div class="skel" style="width: 52px; height: 52px; border-radius: 12px"></div><div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div class="skel" style="height: 16px; width: 70%"></div><div class="skel" style="height: 12px; width: 40%"></div></div><div class="skel" style="width: 88px; height: 52px; border-radius: 16px"></div></div>
+<div class="quest" style="box-shadow: none" aria-hidden="true"><div class="skel" style="width: 52px; height: 52px; border-radius: 12px"></div><div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><div class="skel" style="height: 16px; width: 55%"></div><div class="skel" style="height: 12px; width: 30%"></div></div><div class="skel" style="width: 88px; height: 52px; border-radius: 16px"></div></div></section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin · Desktop</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt adm {{ theme }}" style="min-height: 1000px">
+  <header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border)">
+    <div style="display: flex; align-items: center; gap: 10px; margin-right: auto"><span class="coin" style="width: 32px; height: 32px; font-size: 16px">$</span><span class="t-h2">Quest Tracker</span><span class="chip chip-neutral">Admin</span></div>
+    <nav style="display: flex; gap: 4px; flex-wrap: wrap" aria-label="Main"><a href="ParentApprovals.html" class="btn btn-sm btn-ghost" style="color: var(--text-2)" >Approvals</a><a href="ParentQuests.html" class="btn btn-sm btn-ghost" style="color: var(--text-2)" >Quests</a><a href="ParentLedger.html" class="btn btn-sm btn-ghost" style="color: var(--text-2)" >Ledger</a><a href="ParentFamily.html" class="btn btn-sm btn-ghost" style="color: var(--text-2)" >Family</a><a href="AdminDesktop.html" class="btn btn-sm btn-primary" style="" aria-current="page">Admin</a></nav>
+  </header>
+  <div style="max-width: 1400px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <div><h1 class="t-h1">Data</h1><p class="t-small muted">Edit or delete any document. Changes are live for everyone.</p></div>
+      </div>
+      <nav class="tabs-line" aria-label="Collections">
+        <a href="#">Quests <span class="muted">7</span></a><a href="#" class="on" aria-current="page">Completions <span class="muted">48</span></a><a href="#">Redemptions <span class="muted">6</span></a><a href="#">Adjustments <span class="muted">2</span></a><a href="#">Roles <span class="muted">4</span></a>
+      </nav>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+        <label class="t-small" style="font-weight: 800; display: flex; gap: 6px; align-items: center">Kid <select class="select"><option>All kids</option><option>Sam</option></select></label>
+        <label class="t-small" style="font-weight: 800; display: flex; gap: 6px; align-items: center">Status <select class="select"><option>Any status</option><option>pending</option><option>approved</option><option>rejected</option></select></label>
+        <input class="input" placeholder="Search by id or title" style="height: 36px; max-width: 260px; font-size: 14px">
+        <span class="t-small muted" style="margin-left: auto">Newest first · 48 rows</span>
+      </div>
+      <div class="card" style="overflow-x: auto; box-shadow: none">
+        <table class="table">
+          <thead><tr><th>id</th><th>Quest</th><th>Reward</th><th>Kid</th><th>Status</th><th>Submitted</th><th>Reviewed by</th><th style="text-align: right">Actions</th></tr></thead>
+          <tbody>
+<tr><td class="mono">c_8f2a</td><td>Do the dishes</td><td class="num">$1.00</td><td>Sam</td><td><span class="chip chip-pending">pending</span></td><td class="num">Nov 28, 18:31</td><td>—</td><td style="text-align: right"><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Edit c_8f2a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Raw JSON c_8f2a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px; color: var(--danger)" aria-label="Delete c_8f2a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>
+<tr><td class="mono">c_7d11</td><td>Help with laundry</td><td class="num">$0.75</td><td>Sam</td><td><span class="chip chip-pending">pending</span></td><td class="num">Nov 28, 18:08</td><td>—</td><td style="text-align: right"><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Edit c_7d11"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Raw JSON c_7d11"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px; color: var(--danger)" aria-label="Delete c_7d11"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>
+<tr class="editing"><td class="mono">c_6b90</td><td>Make your bed</td><td><input class="cell-input num" value="0.25" style="width: 72px" aria-label="Reward"></td><td>Sam</td><td><select class="select" style="height: 32px" aria-label="Status"><option>pending</option><option>approved</option><option selected>rejected</option></select></td><td class="num">Nov 28, 08:05</td><td>Dad</td><td style="text-align: right"><button class="btn btn-sm btn-secondary">Cancel</button> <button class="btn btn-sm btn-primary">Save</button></td></tr>
+<tr><td class="mono">c_6a47</td><td>Tidy your desk</td><td class="num">$0.50</td><td>Sam</td><td><span class="chip chip-success">approved</span></td><td class="num">Nov 28, 07:50</td><td>Mom</td><td style="text-align: right"><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Edit c_6a47"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Raw JSON c_6a47"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px; color: var(--danger)" aria-label="Delete c_6a47"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>
+<tr><td class="mono">c_5e02</td><td>Do the dishes</td><td class="num">$1.00</td><td>Sam</td><td><span class="chip chip-success">approved</span></td><td class="num">Nov 27, 19:30</td><td>Dad</td><td style="text-align: right"><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Edit c_5e02"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Raw JSON c_5e02"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px; color: var(--danger)" aria-label="Delete c_5e02"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>
+<tr><td class="mono">c_4c3d</td><td>Water the plants</td><td class="num">$0.50</td><td>Sam</td><td><span class="chip chip-success">approved</span></td><td class="num">Nov 25, 17:10</td><td>Mom</td><td style="text-align: right"><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Edit c_4c3d"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px" aria-label="Raw JSON c_4c3d"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg></button><button class="icon-btn" style="width: 36px; height: 36px; color: var(--danger)" aria-label="Delete c_4c3d"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 class="t-h3">Balance breakdown · Sam</h2><span class="chip chip-success">Matches</span></div>
+        <div class="t-small num" style="display: grid; grid-template-columns: 1fr auto; gap: 6px 12px">
+          <span class="muted">Approved quests (31)</span><span class="amt-pos">+$19.00</span>
+          <span class="muted">Adjustments (2)</span><span class="amt-pos">+$4.50</span>
+          <span class="muted">Redemptions (6)</span><span class="amt-neg">−$11.00</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px"><span class="t-h3">Balance</span><span class="t-h2 num">$12.50</span></div>
+      </div>
+      <form class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="t-h3">Add adjustment</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="field"><label for="a-kid" style="font-size: 13px">Kid</label><select id="a-kid" class="select" style="height: 40px"><option>Sam</option></select></div>
+          <div class="field"><label for="a-amt" style="font-size: 13px">Amount (±)</label><input id="a-amt" class="input num" value="-0.50" style="height: 40px"></div>
+        </div>
+        <div class="field"><label for="a-why" style="font-size: 13px">Reason</label><input id="a-why" class="input" placeholder="Fix double approval" style="height: 40px"></div>
+        <button class="btn btn-primary" type="button">Add adjustment</button>
+      </form>
+      <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 class="t-h3">Raw JSON</h2><span class="t-mono muted">completions/c_6b90</span></div>
+        <div class="code" role="textbox" aria-label="Document JSON" aria-multiline="true">{
+  "questId": "q_bed",
+  "questTitle": "Make your bed",
+  "rewardCents": 25,
+  "kidUid": "u_sam",
+  "kidName": "Sam",
+  "status": "rejected",
+  "submittedAt": "2026-11-28T06:05:12Z",
+  "reviewedBy": "u_dad",
+  "reviewedAt": "2026-11-28T06:10:40Z"
+}</div>
+        <p class="help">Valid JSON · 9 fields</p>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn btn-sm btn-secondary">Close</button><button class="btn btn-sm btn-primary">Save document</button></div>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>

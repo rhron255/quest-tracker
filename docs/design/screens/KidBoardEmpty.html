@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kid · Board empty</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <header style="padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+    <h1 class="t-h1">Hi, Sam!</h1>
+    <div class="balance">
+      <div class="coin lg">$</div>
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span class="lbl">My treasure</span>
+        <span class="amt">$12.50</span>
+      </div>
+      <a href="KidRedeem.html" class="btn btn-gold btn-lg" style="padding: 0 18px">Redeem</a>
+    </div>
+  </header>
+  <main class="content">
+    <div class="empty">
+      <div class="art"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg></div>
+      <h2 class="t-h2">No quests right now</h2>
+      <p class="t-body muted" style="max-width: 260px">Check back later — Mom or Dad will post new ones soon.</p>
+    </div>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab active" href="Main.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Board</span></a>
+    <a class="tab" href="KidHistory.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>

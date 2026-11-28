@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kid · Redeem success</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <div aria-hidden="true" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
+    <p class="t-h1">Hi, Sam!</p>
+    <div class="balance"><div class="coin lg">$</div><span class="amt">$12.50</span></div>
+    <div class="quest" style="height: 84px"></div>
+    <div class="quest" style="height: 84px"></div>
+  </div>
+  <div class="scrim"></div>
+
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="redeem-title">
+    <div class="grab"></div>
+
+    <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <h2 id="redeem-title" class="t-h2">Redeem coins</h2>
+          <a class="icon-btn" href="Main.html" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+        </div>
+        <div class="balance" style="padding: 10px 14px; border-radius: 16px">
+          <div class="coin">$</div>
+          <span class="t-body" style="flex: 1; font-weight: 700">You have</span>
+          <span class="t-h2 num">$12.50</span>
+        </div>
+        <div class="field">
+          <label for="amt">How much?</label>
+          <div class="money-input {{ errCls }}">
+            <span class="cur">$</span>
+            <input id="amt" inputmode="decimal" placeholder="0.00" value="{{ amount }}" onInput="{{ setAmount }}">
+          </div>
+          <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+            <p class="help error" role="alert">That's more than your $12.50. Try a smaller amount.</p>
+          </sc-if>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <button class="btn btn-secondary" onClick="{{ pick1 }}">$1</button>
+          <button class="btn btn-secondary" onClick="{{ pick5 }}">$5</button>
+          <button class="btn btn-secondary" onClick="{{ pickAll }}">All</button>
+        </div>
+        <div class="field">
+          <label for="note">What's it for? <span class="muted" style="font-weight: 600">(optional)</span></label>
+          <input id="note" class="input" placeholder="A new Lego set">
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" onClick="{{ submit }}">Redeem {{ amountLabel }}</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isSuccess }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 12px 0 4px">
+        <div class="coin lg" style="width: 88px; height: 88px; font-size: 44px">$</div>
+        <h2 id="redeem-title" class="t-h1">Redeemed {{ amountLabel }}!</h2>
+        <p class="t-body muted" style="max-width: 280px">Go tell Mom or Dad what you'd like. They'll take it from here.</p>
+        <div class="chip chip-gold" style="height: 32px; font-size: 14px">Treasure left: {{ leftLabel }}</div>
+        <a class="btn btn-primary btn-lg btn-block" href="Main.html" style="margin-top: 8px">Back to quests</a>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"start":{"editor":"enum","options":["form","error","success"],"default":"success"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const start = props.start ?? 'form';
+    this.state = {
+      view: start === 'success' ? 'success' : 'form',
+      amount: start === 'error' ? '20.00' : '5.00',
+      err: start === 'error'
+    };
+  }
+  cents() { const n = parseFloat(this.state.amount); return isNaN(n) ? 0 : Math.round(n * 100); }
+  fmt(c) { return '$' + (c / 100).toFixed(2); }
+  renderVals() {
+    const bal = 1250, c = this.cents(), s = this.state;
+    return {
+      theme: this.props.dark ? 'dark' : '',
+      isForm: s.view === 'form', isSuccess: s.view === 'success', isError: s.err,
+      errCls: s.err ? 'error' : '',
+      amount: s.amount,
+      amountLabel: this.fmt(c),
+      leftLabel: this.fmt(bal - c),
+      setAmount: (e) => this.setState({ amount: e.target.value, err: false }),
+      pick1: () => this.setState({ amount: '1.00', err: false }),
+      pick5: () => this.setState({ amount: '5.00', err: false }),
+      pickAll: () => this.setState({ amount: '12.50', err: false }),
+      submit: () => {
+        if (c <= 0 || c > bal) this.setState({ err: true });
+        else this.setState({ view: 'success' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

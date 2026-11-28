@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parent · Home</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <header class="topbar">
+    <div><p class="t-small muted" style="font-weight: 700">Saturday, Nov 28</p><h1 class="t-h1">Hi, Mom</h1></div>
+    <div class="avatar" style="background: var(--primary); color: var(--on-primary)">M</div>
+  </header>
+  <main class="content" style="gap: 14px">
+    <section class="card" style="overflow: hidden" aria-labelledby="h-pending">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px">
+        <h2 id="h-pending" class="t-h3" style="display: flex; align-items: center; gap: 8px">To check <span class="chip chip-danger">3</span></h2>
+        <a href="ParentApprovals.html" class="btn btn-sm btn-ghost">See all</a>
+      </div>
+      <div style="border-top: 1px solid var(--border)">
+      <div class="row" style="min-height: 56px; padding: 8px 10px 8px 14px">
+        <div class="avatar" style="width: 36px; height: 36px"><svg class="i" style="width: 20px; height: 20px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></div>
+        <div class="grow"><p class="t-h3" style="font-size: 15px; line-height: 20px">Do the dishes</p><p class="t-small muted">Sam · 2 min ago</p></div>
+        <span class="num" style="font-weight: 800; color: var(--gold-text)">$1.00</span>
+        <button class="icon-btn" style="color: var(--danger)" aria-label="Reject Do the dishes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="icon-btn" style="background: var(--success); color: var(--on-success); width: 40px; height: 40px" aria-label="Approve Do the dishes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M5 12l5 5L20 7"/></svg></button>
+      </div>
+      <div class="row" style="min-height: 56px; padding: 8px 10px 8px 14px">
+        <div class="avatar" style="width: 36px; height: 36px"><svg class="i" style="width: 20px; height: 20px" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></div>
+        <div class="grow"><p class="t-h3" style="font-size: 15px; line-height: 20px">Help with laundry</p><p class="t-small muted">Sam · 25 min ago</p></div>
+        <span class="num" style="font-weight: 800; color: var(--gold-text)">$0.75</span>
+        <button class="icon-btn" style="color: var(--danger)" aria-label="Reject Help with laundry"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="icon-btn" style="background: var(--success); color: var(--on-success); width: 40px; height: 40px" aria-label="Approve Help with laundry"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M5 12l5 5L20 7"/></svg></button>
+      </div>
+      <div class="row" style="min-height: 56px; padding: 8px 10px 8px 14px">
+        <div class="avatar" style="width: 36px; height: 36px"><svg class="i" style="width: 20px; height: 20px" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M12 21v-8M12 13c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2-5-6-5 0 3 2 5 6 5zM8 21h8"/></svg></div>
+        <div class="grow"><p class="t-h3" style="font-size: 15px; line-height: 20px">Water the plants</p><p class="t-small muted">Sam · 9:40 AM</p></div>
+        <span class="num" style="font-weight: 800; color: var(--gold-text)">$0.50</span>
+        <button class="icon-btn" style="color: var(--danger)" aria-label="Reject Water the plants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="icon-btn" style="background: var(--success); color: var(--on-success); width: 40px; height: 40px" aria-label="Approve Water the plants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M5 12l5 5L20 7"/></svg></button>
+      </div>
+      </div>
+      <div style="padding: 12px 14px 14px"><button class="btn btn-success btn-block"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M5 12l5 5L20 7"/></svg>Approve all · $2.25</button></div>
+    </section>
+    <section class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="h-sam">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div class="avatar">S</div>
+        <div style="flex: 1"><h2 id="h-sam" class="t-h3">Sam</h2><p class="t-small muted">Balance</p></div>
+        <span class="t-h1 num">$12.50</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="padding: 10px 12px; border-radius: 12px; background: var(--success-soft)"><p class="t-cap" style="color: var(--success)">Earned this week</p><p class="t-h2 num">+$4.75</p></div>
+        <div style="padding: 10px 12px; border-radius: 12px; background: var(--gold-soft)"><p class="t-cap" style="color: var(--gold-text)">Spent this week</p><p class="t-h2 num">−$5.00</p></div>
+      </div>
+      <div style="display: flex; gap: 6px" role="img" aria-label="Earned per day this week: Sun $0.75, Mon $1.00, Tue $0.50, Wed $0, Thu $1.25, Fri $0.75, Sat $0.50"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 28px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">S</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 38px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">M</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 19px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">T</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 4px; border-radius: 6px 6px 2px 2px; background: var(--surface-2)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">W</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 48px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">T</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 28px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">F</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: 48px; display: flex; align-items: flex-end"><div style="width: 100%; height: 19px; border-radius: 6px 6px 2px 2px; background: var(--success)"></div></div><span class="t-small muted" style="font-size: 12px; line-height: 14px; font-weight: 700">S</span></div></div>
+    </section>
+    <a href="ParentQuestNew.html" class="btn btn-secondary btn-lg btn-block"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=""><path d="M12 5v14M5 12h14"/></svg>New quest</a>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab active" href="ParentHome.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a class="tab" href="ParentApprovals.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span class="count">3</span><span>Approvals</span></a>
+    <a class="tab" href="ParentQuests.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Quests</span></a>
+    <a class="tab" href="ParentLedger.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5"/></svg><span>Ledger</span></a>
+    <a class="tab" href="ParentFamily.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Family</span></a>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>

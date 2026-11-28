@@ -1,0 +1,69 @@
+// Firestore document shapes. Timestamps are epoch milliseconds.
+
+export type Role = 'admin' | 'parent' | 'kid';
+export type CompletionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface RoleDoc {
+  id: string; // the email (lower-case), also the document id
+  role: Role;
+  name: string;
+  uid?: string;
+}
+
+export interface Quest {
+  id: string;
+  title: string;
+  description?: string;
+  rewardCents: number;
+  oncePerDay: boolean;
+  active: boolean;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface Completion {
+  id: string;
+  questId: string;
+  questTitle: string;
+  rewardCents: number;
+  kidUid: string;
+  kidName: string;
+  status: CompletionStatus;
+  submittedAt: number;
+  reviewedBy?: string | null;
+  reviewedAt?: number | null;
+}
+
+export interface Redemption {
+  id: string;
+  kidUid: string;
+  amountCents: number;
+  note?: string;
+  createdAt: number;
+}
+
+export interface Adjustment {
+  id: string;
+  kidUid: string;
+  amountCents: number;
+  reason: string;
+  by: string;
+  createdAt: number;
+}
+
+export interface Data {
+  roles: RoleDoc[];
+  quests: Quest[];
+  completions: Completion[];
+  redemptions: Redemption[];
+  adjustments: Adjustment[];
+}
+
+export type CollectionName = keyof Data;
+
+export interface Me {
+  uid: string;
+  email: string;
+  name: string;
+  role: Role;
+}

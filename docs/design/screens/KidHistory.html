@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kid · My History</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <header class="topbar">
+    <h1 class="t-h1">My History</h1>
+    <span class="chip chip-gold" style="height: 36px; font-size: 15px; padding: 0 12px"><span class="coin sm">$</span>$12.50</span>
+  </header>
+  <main class="content" style="gap: 8px">
+    <section aria-label="All-time totals" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 4px">
+      <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--success-soft); border-color: transparent; box-shadow: none">
+        <span class="t-cap" style="color: var(--success)">Earned all time</span>
+        <span class="t-h1 num">$23.50</span>
+        <span class="t-small muted">31 quests done</span>
+      </div>
+      <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--gold-soft); border-color: transparent; box-shadow: none">
+        <span class="t-cap" style="color: var(--gold-text)">Spent all time</span>
+        <span class="t-h1 num">$11.00</span>
+        <span class="t-small muted">6 redemptions</span>
+      </div>
+    </section>
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+      
+      <h2 class="section-label">{{ g.label }}</h2><div class="list">
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+          <div class="row">
+            <sc-if value="{{ it.isRedeem }}">
+              <div class="avatar" style="background: var(--gold-soft); color: var(--gold-text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
+            </sc-if>
+            <sc-if value="{{ it.isQuest }}">
+              <div class="avatar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg></div>
+            </sc-if>
+            <div class="grow">
+              <p class="t-h3">{{ it.title }}</p>
+              <p class="t-small muted">{{ it.sub }}</p>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+              <sc-if value="{{ it.isApproved }}"><span class="amt-pos">{{ it.amt }}</span><span class="chip chip-success">Approved</span></sc-if>
+              <sc-if value="{{ it.isPending }}"><span class="num muted" style="font-weight: 800">{{ it.amt }}</span><span class="chip chip-pending">Pending</span></sc-if>
+              <sc-if value="{{ it.isRejected }}"><span class="num muted" style="font-weight: 800; text-decoration: line-through">{{ it.amt }}</span><span class="chip chip-danger">Try again</span></sc-if>
+              <sc-if value="{{ it.isRedeem }}"><span class="amt-neg">{{ it.amt }}</span><span class="chip chip-gold">Redeemed</span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="Main.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Board</span></a>
+    <a class="tab active" href="KidHistory.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (kind, title, sub, amt) => ({ title, sub, amt,
+      isQuest: kind !== 'redeem', isRedeem: kind === 'redeem',
+      isApproved: kind === 'approved', isPending: kind === 'pending', isRejected: kind === 'rejected' });
+    return {
+      theme: this.props.dark ? 'dark' : '',
+      groups: [
+        { label: 'Today', items: [
+          mk('pending', 'Help with laundry', '4:12 PM', '+$0.75'),
+          mk('rejected', 'Make your bed', '8:05 AM', '+$0.25'),
+          mk('approved', 'Tidy your desk', '7:50 AM', '+$0.50')
+        ] },
+        { label: 'Yesterday', items: [
+          mk('redeem', 'Redeemed', '“A new Lego set”', '−$5.00'),
+          mk('approved', 'Do the dishes', '7:30 PM', '+$1.00')
+        ] },
+        { label: 'Nov 25', items: [
+          mk('approved', 'Water the plants', '5:10 PM', '+$0.50')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

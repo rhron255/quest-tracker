@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin · Mobile</title>
+<script src="../preview.js"></script>
+<link rel="stylesheet" href="../../../src/styles/quest.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4B3FD1}a:hover{color:#3D32B8}
+</style>
+</helmet>
+<div class="qt phone {{ theme }}">
+  <header class="topbar"><h1 class="t-h1">Admin</h1><button class="btn btn-sm btn-secondary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adjustment</button></header>
+  <main class="content" style="gap: 10px">
+    <div class="balance" style="padding: 10px 14px; gap: 10px; flex-wrap: wrap">
+      <span class="t-small num" style="flex: 1; font-weight: 700">Sam: <span class="amt-pos">+$19.00</span> <span class="amt-pos">+$4.50</span> <span class="amt-neg">−$11.00</span></span>
+      <span class="t-h2 num">= $12.50</span>
+    </div>
+    <nav style="display: flex; gap: 6px; overflow: hidden" aria-label="Collections">
+      <a href="#" class="chip chip-neutral" style="height: 36px">Quests</a><a href="#" class="chip chip-primary" style="height: 36px" aria-current="page">Completions</a><a href="#" class="chip chip-neutral" style="height: 36px">Redemptions</a><a href="#" class="chip chip-neutral" style="height: 36px">Adjustments</a>
+    </nav>
+    <div style="display: flex; gap: 8px"><select class="select" style="flex: 1" aria-label="Kid"><option>All kids</option></select><select class="select" style="flex: 1" aria-label="Status"><option>Any status</option></select></div>
+    <div class="card" style="padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: none">
+      <div style="flex: 1; min-width: 0"><p class="t-h3" style="font-size: 15px">Do the dishes <span class="num" style="color: var(--gold-text)">$1.00</span></p><p class="t-mono muted" style="font-size: 12px">c_8f2a · 18:31</p></div>
+      <span class="chip chip-pending">pending</span>
+      <button class="icon-btn" style="width: 40px; height: 40px" aria-label="Edit c_8f2a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button class="icon-btn" style="width: 40px; height: 40px; color: var(--danger)" aria-label="Delete c_8f2a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>
+    <div class="card" style="padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: none">
+      <div style="flex: 1; min-width: 0"><p class="t-h3" style="font-size: 15px">Help with laundry <span class="num" style="color: var(--gold-text)">$0.75</span></p><p class="t-mono muted" style="font-size: 12px">c_7d11 · 18:08</p></div>
+      <span class="chip chip-pending">pending</span>
+      <button class="icon-btn" style="width: 40px; height: 40px" aria-label="Edit c_7d11"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button class="icon-btn" style="width: 40px; height: 40px; color: var(--danger)" aria-label="Delete c_7d11"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>
+    <div class="card" style="padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: none">
+      <div style="flex: 1; min-width: 0"><p class="t-h3" style="font-size: 15px">Make your bed <span class="num" style="color: var(--gold-text)">$0.25</span></p><p class="t-mono muted" style="font-size: 12px">c_6b90 · 08:05</p></div>
+      <span class="chip chip-danger">rejected</span>
+      <button class="icon-btn" style="width: 40px; height: 40px" aria-label="Edit c_6b90"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button class="icon-btn" style="width: 40px; height: 40px; color: var(--danger)" aria-label="Delete c_6b90"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>
+    <div class="card" style="padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: none">
+      <div style="flex: 1; min-width: 0"><p class="t-h3" style="font-size: 15px">Tidy your desk <span class="num" style="color: var(--gold-text)">$0.50</span></p><p class="t-mono muted" style="font-size: 12px">c_6a47 · 07:50</p></div>
+      <span class="chip chip-success">approved</span>
+      <button class="icon-btn" style="width: 40px; height: 40px" aria-label="Edit c_6a47"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button class="icon-btn" style="width: 40px; height: 40px; color: var(--danger)" aria-label="Delete c_6a47"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+    </div>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="ParentHome.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a class="tab" href="ParentApprovals.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span class="count">3</span><span>Approvals</span></a>
+    <a class="tab" href="ParentQuests.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Quests</span></a>
+    <a class="tab" href="ParentLedger.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5"/></svg><span>Ledger</span></a>
+    <a class="tab" href="ParentFamily.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Family</span></a>
+    <a class="tab active" href="AdminMobile.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Admin</span></a>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.dark ? 'dark' : '' }; }
+}
+</script>
+</body>
+</html>
