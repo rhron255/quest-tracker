@@ -105,22 +105,33 @@ export function ParentQuestNew() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           {QUEST_TEMPLATES.map((t, i) => {
             const existing = activeQuestForTemplate(t, data.quests);
+            const newFromTemplate = `/quests/new/blank?template=${i}`;
             return (
-              <Link
-                key={t.title}
-                // an already-added chore opens the existing quest instead of making a duplicate
-                to={existing ? `/quests/${existing.id}` : `/quests/new/blank?template=${i}`}
-                className="card"
-                aria-label={existing ? `${t.title}, already added` : `${t.title}, ${formatCents(t.rewardCents)}`}
-                style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: 'inherit', boxShadow: 'none', opacity: existing ? 0.55 : 1 }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div className="avatar" style={{ borderRadius: 12 }} aria-hidden="true"><Icon name={t.icon} size={30} /></div>
-                  {existing && <span className="chip chip-neutral" style={{ height: 22 }}>Added</span>}
-                </div>
-                <span className="t-h3" style={{ fontSize: 15, lineHeight: '20px' }}>{t.title}</span>
-                <span className="t-small" style={{ fontWeight: 800, color: 'var(--gold-text)' }}>{formatCents(t.rewardCents)}</span>
-              </Link>
+              <div key={t.title} className="card" style={{ display: 'flex', flexDirection: 'column', boxShadow: 'none', overflow: 'hidden' }}>
+                <Link
+                  // an already-added chore opens the existing quest; "Add this chore again" below makes a copy
+                  to={existing ? `/quests/${existing.id}` : newFromTemplate}
+                  aria-label={existing ? `${t.title}, already added. Edit it` : `${t.title}, ${formatCents(t.rewardCents)}`}
+                  style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: 'inherit', opacity: existing ? 0.55 : 1 }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div className="avatar" style={{ borderRadius: 12 }} aria-hidden="true"><Icon name={t.icon} size={30} /></div>
+                    {existing && <span className="chip chip-neutral" style={{ height: 22 }}>Added</span>}
+                  </div>
+                  <span className="t-h3" style={{ fontSize: 15, lineHeight: '20px' }}>{t.title}</span>
+                  <span className="t-small" style={{ fontWeight: 800, color: 'var(--gold-text)' }}>{formatCents(t.rewardCents)}</span>
+                </Link>
+                {existing && (
+                  <Link
+                    to={newFromTemplate}
+                    className="btn btn-sm btn-ghost"
+                    aria-label={`Add ${t.title} again`}
+                    style={{ borderTop: '1px solid var(--border)', borderRadius: 0, whiteSpace: 'normal', minHeight: 44, textAlign: 'center', fontSize: 13, gap: 4, padding: '0 6px' }}
+                  >
+                    <Icon name="plus" size={14} />Add this chore again
+                  </Link>
+                )}
+              </div>
             );
           })}
         </div>
@@ -161,6 +172,7 @@ export function ParentQuestForm() {
   const rewardErr = tried && !(cents && cents > 0);
   const kidName = kids.length === 1 ? kids[0].name : 'a kid';
   const stats = existing ? questStats(existing.id, data.completions) : null;
+  const copyOf = template ? activeQuestForTemplate(template, data.quests) : undefined;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,6 +204,11 @@ export function ParentQuestForm() {
             <div style={{ padding: '8px 10px', borderRadius: 12, background: 'var(--surface-2)' }}><p className="t-h3 num">{formatCents(stats.paidCents)}</p><p className="t-small muted" style={{ fontSize: 12 }}>paid out</p></div>
             <div style={{ padding: '8px 10px', borderRadius: 12, background: 'var(--surface-2)' }}><p className="t-h3">{stats.lastDoneAt ? dayLabel(stats.lastDoneAt) : 'Never'}</p><p className="t-small muted" style={{ fontSize: 12 }}>last done</p></div>
           </div>
+        )}
+        {copyOf && (
+          <p className="help" role="note" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--primary-soft)', color: 'var(--text)' }}>
+            You already have “{copyOf.title}”. Saving adds it again as a separate quest. Change the title if you want to tell them apart.
+          </p>
         )}
         <div className="field">
           <span className="label" id="icon-label">Icon</span>
