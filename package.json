@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "check": "npm test && npm run build",
+    "pretest:rules": "node scripts/kill-emulator.mjs",
     "test:rules": "npx -y firebase-tools@13.29.1 emulators:exec --only firestore --project demo-quest-tracker \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {

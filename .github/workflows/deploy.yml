@@ -23,8 +23,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm ci
       - run: npm test
+      # Security rules against the Firestore emulator: a broken rule never deploys.
+      - run: npm run test:rules
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
