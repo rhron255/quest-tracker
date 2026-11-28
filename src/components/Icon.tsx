@@ -20,6 +20,7 @@ const paths = {
   archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
   unarchive: 'M21 8v13H3V8M1 3h22v5H1zM12 18v-6M9 15l3-3 3 3',
   delete: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
+  copy: 'M10 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1M15 12v6M12 15h6',
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
   chevron: 'M9 18l6-6-6-6',
   gift: 'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',

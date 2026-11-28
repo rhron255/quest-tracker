@@ -60,6 +60,9 @@ export function ParentQuests() {
                   </span>
                   <span className="t-small muted" style={{ fontSize: 13 }}>{statsLine(questStats(q.id, data.completions))}</span>
                 </Link>
+                <Link className="icon-btn" to={`/quests/new/blank?copy=${q.id}`} aria-label={`Add ${q.title} again`} title="Add this chore again">
+                  <Icon name="copy" />
+                </Link>
                 <button
                   className="icon-btn"
                   aria-label={`${q.active ? 'Archive' : 'Unarchive'} ${q.title}`}
@@ -85,6 +88,10 @@ export function ParentQuests() {
 
 export function ParentQuestNew() {
   const { data } = useApp();
+  // active quests that aren't one of the built-in chores (those have their own "Add this chore again")
+  const yours = data.quests
+    .filter((q) => q.active && !QUEST_TEMPLATES.some((t) => activeQuestForTemplate(t, [q])))
+    .sort((a, b) => a.title.localeCompare(b.title));
   return (
     <>
       <header className="topbar" style={{ paddingBottom: 4 }}>
@@ -136,6 +143,25 @@ export function ParentQuestNew() {
           })}
         </div>
         <p className="help" style={{ textAlign: 'center' }}>Picking one fills in the title, icon and a suggested reward. You can change anything.</p>
+        {yours.length > 0 && (
+          <>
+            <h2 className="section-label">Or add one of your quests again</h2>
+            <div className="list">
+              {yours.map((q) => (
+                <Link key={q.id} to={`/quests/new/blank?copy=${q.id}`} className="row" aria-label={`Add ${q.title} again`} style={{ color: 'inherit', textDecoration: 'none', padding: '10px 12px' }}>
+                  <div className="avatar" style={{ borderRadius: 12 }} aria-hidden="true"><Icon name={questIcon(q)} size={26} /></div>
+                  <span className="grow" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span className="t-h3" style={{ fontSize: 15, lineHeight: '20px' }}>{q.title}</span>
+                    <span className="t-small" style={{ fontWeight: 800, color: 'var(--gold-text)' }}>{formatCents(q.rewardCents)}</span>
+                  </span>
+                  <span className="t-small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 800, color: 'var(--primary)' }}>
+                    <Icon name="copy" size={18} />Add again
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
       </main>
     </>
   );
@@ -151,12 +177,15 @@ export function ParentQuestForm() {
   const { toast, guard } = useFeedback();
   const existing = id ? data.quests.find((q) => q.id === id) : undefined;
   const template = !id ? QUEST_TEMPLATES[Number(params.get('template'))] : undefined;
+  // "Add this chore again" from an existing quest: /quests/new/blank?copy=<questId>
+  const source = !id ? data.quests.find((q) => q.id === params.get('copy')) : undefined;
+  const base = existing ?? source;
 
-  const [title, setTitle] = useState(existing?.title ?? template?.title ?? '');
-  const [desc, setDesc] = useState(existing?.description ?? '');
-  const [icon, setIcon] = useState<QuestIcon | 'flag'>(existing ? questIcon(existing) : template?.icon ?? 'flag');
-  const [reward, setReward] = useState(existing ? centsToInput(existing.rewardCents) : template ? centsToInput(template.rewardCents) : '');
-  const [once, setOnce] = useState(existing?.oncePerDay ?? false);
+  const [title, setTitle] = useState(base?.title ?? template?.title ?? '');
+  const [desc, setDesc] = useState(base?.description ?? '');
+  const [icon, setIcon] = useState<QuestIcon | 'flag'>(base ? questIcon(base) : template?.icon ?? 'flag');
+  const [reward, setReward] = useState(base ? centsToInput(base.rewardCents) : template ? centsToInput(template.rewardCents) : '');
+  const [once, setOnce] = useState(base?.oncePerDay ?? false);
   const [tried, setTried] = useState(false);
 
   if (id && !existing) {
@@ -172,7 +201,7 @@ export function ParentQuestForm() {
   const rewardErr = tried && !(cents && cents > 0);
   const kidName = kids.length === 1 ? kids[0].name : 'a kid';
   const stats = existing ? questStats(existing.id, data.completions) : null;
-  const copyOf = template ? activeQuestForTemplate(template, data.quests) : undefined;
+  const copyOf = source ?? (template ? activeQuestForTemplate(template, data.quests) : undefined);
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();

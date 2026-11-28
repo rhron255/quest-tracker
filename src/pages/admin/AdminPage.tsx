@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../../data/store';
 import { useFeedback } from '../../components/feedback';
 import { Icon } from '../../components/Icon';
@@ -310,6 +311,9 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
                   <tr key={r.id}>
                     {cols.map((c) => <td key={c.key} className={c.mono ? 'mono' : undefined}>{c.render(r)}</td>)}
                     <td style={{ textAlign: 'right' }}>
+                      {tab === 'quests' && (
+                        <Link className="icon-btn" style={{ width: 36, height: 36 }} to={`/quests/new/blank?copy=${r.id}`} aria-label={`Add ${String(r.title)} again`} title="Add this chore again"><Icon name="copy" size={18} /></Link>
+                      )}
                       <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Edit ${r.id}`} onClick={() => startEdit(r)}><Icon name="edit" size={18} /></button>
                       <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Raw JSON ${r.id}`} onClick={() => openRaw(r)}><Icon name="braces" size={18} /></button>
                       <button className="icon-btn" style={{ width: 36, height: 36, color: 'var(--danger)' }} aria-label={`Delete ${r.id}`} onClick={() => del(r)}><Icon name="delete" size={18} /></button>
@@ -564,6 +568,9 @@ function AdminMobile(p: MobileProps) {
                 <p className="t-mono muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.id}{t ? ` · ${t}` : ''}</p>
               </div>
               {s.chip}
+              {p.tab === 'quests' && (
+                <Link className="icon-btn" style={{ width: 40, height: 40 }} to={`/quests/new/blank?copy=${r.id}`} aria-label={`Add ${String(r.title)} again`}><Icon name="copy" /></Link>
+              )}
               <button className="icon-btn" style={{ width: 40, height: 40 }} aria-label={`Edit ${r.id}`} onClick={() => p.startEdit(r)}><Icon name="edit" /></button>
               <button className="icon-btn" style={{ width: 40, height: 40, color: 'var(--danger)' }} aria-label={`Delete ${r.id}`} onClick={() => p.del(r)}><Icon name="delete" /></button>
             </div>
