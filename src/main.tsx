@@ -14,6 +14,13 @@ import { App } from './App';
 import { createBackend } from './backend';
 import { StoreProvider } from './data/store';
 
+// Installable app (PWA). Only in production builds so the dev server never gets cached.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((e) => console.error('service worker', e));
+  });
+}
+
 createBackend().then((backend) => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
