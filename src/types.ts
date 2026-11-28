@@ -10,10 +10,14 @@ export interface RoleDoc {
   uid?: string;
 }
 
+export type QuestIcon = 'dish' | 'shirt' | 'desk' | 'bed' | 'plant' | 'trash' | 'book' | 'paw';
+
 export interface Quest {
   id: string;
   title: string;
   description?: string;
+  /** Missing on quests created before icons existed; shown as the flag icon. */
+  icon?: QuestIcon;
   rewardCents: number;
   oncePerDay: boolean;
   active: boolean;

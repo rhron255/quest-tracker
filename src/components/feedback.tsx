@@ -41,7 +41,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback((text: string, opts: ToastOpts = {}) => {
     window.clearTimeout(timer.current);
     setToast({ id: ++seq.current, text, ...opts });
-    timer.current = window.setTimeout(() => setToast(null), opts.action ? 4000 : 2400);
+    timer.current = window.setTimeout(() => setToast(null), opts.action ? 5000 : 2400);
   }, []);
 
   const confirm = useCallback((opts: ConfirmOpts) => new Promise<boolean>((resolve) => setDialog({ ...opts, resolve })), []);
@@ -71,12 +71,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             <span style={{ flex: 1 }}>{toast.text}</span>
             {toast.action && (
               <button
-                className="toast-action"
+                className="btn btn-sm"
+                style={{ background: 'transparent', color: 'inherit', minHeight: 32, padding: '0 8px', textDecoration: 'underline' }}
                 onClick={() => {
                   toast.action!.run();
                   setToast(null);
                 }}
               >
+                <Icon name="undo" size={16} />
                 {toast.action.label}
               </button>
             )}

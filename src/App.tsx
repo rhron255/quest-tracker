@@ -8,7 +8,9 @@ import { KidHistory } from './pages/KidHistory';
 import { ParentApprovals } from './pages/ParentApprovals';
 import { ParentFamily } from './pages/ParentFamily';
 import { ParentLedger } from './pages/ParentLedger';
-import { ParentQuestForm, ParentQuests } from './pages/ParentQuests';
+import { ParentHome } from './pages/ParentHome';
+import { ParentQuestForm, ParentQuestNew, ParentQuests } from './pages/ParentQuests';
+import { LiveNotices } from './components/LiveNotices';
 import { AdminPage } from './pages/admin/AdminPage';
 import { NotAllowed, SignIn } from './pages/SignIn';
 
@@ -91,10 +93,12 @@ function SignedIn() {
           </>
         ) : (
           <>
-            <Route path="/" element={<ParentApprovals />} />
+            <Route path="/" element={<ParentHome />} />
+            <Route path="/approvals" element={<ParentApprovals />} />
             <Route path="/quests" element={<ParentQuests />} />
-            <Route path="/quests/new" element={<ParentQuestForm key="new" />} />
-            <Route path="/quests/:id" element={<ParentQuestForm />} />
+            <Route path="/quests/new" element={<ParentQuestNew />} />
+            <Route path="/quests/new/blank" element={<ParentQuestForm key={`new${loc.search}`} />} />
+            <Route path="/quests/:id" element={<ParentQuestForm key={loc.pathname} />} />
             <Route path="/ledger" element={<ParentLedger />} />
             <Route path="/family" element={<ParentFamily />} />
             {me.role === 'admin' && <Route path="/admin" element={<AdminPage desktop={false} />} />}
@@ -117,7 +121,11 @@ function Gate() {
     case 'notAllowed':
       return <NotAllowed email={state.auth.email} />;
     case 'ready':
-      return <SignedIn />;
+      return (
+        <LiveNotices>
+          <SignedIn />
+        </LiveNotices>
+      );
   }
 }
 

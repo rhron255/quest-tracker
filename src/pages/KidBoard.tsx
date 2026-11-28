@@ -40,7 +40,7 @@ export function KidBoard() {
   return (
     <>
       <header style={{ padding: '20px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div className="kid-hello">
           <h1 className="t-h1">Hi, {me.name}!</h1>
           {quests.length > 0 && (
             <span className="chip chip-primary"><Icon name="sparkle" />{available} {available === 1 ? 'quest' : 'quests'} today</span>
@@ -48,11 +48,11 @@ export function KidBoard() {
         </div>
         <div className="balance">
           <div className="coin lg" aria-hidden="true">$</div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <div className="bal-text" style={{ display: 'flex', flexDirection: 'column' }}>
             <span className="lbl">My treasure</span>
             <span className="amt">{formatCents(balance)}</span>
           </div>
-          <button className="btn btn-gold btn-lg" style={{ padding: '0 18px' }} onClick={() => setRedeemOpen(true)}>Redeem</button>
+          <button className="btn btn-gold btn-lg bal-action" style={{ padding: '0 18px' }} onClick={() => setRedeemOpen(true)}>Redeem</button>
         </div>
       </header>
       <OfflineBanner online={online} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { iconFor, questStateFor } from './questState';
+import { activeQuestForTemplate, questIcon, questStateFor, QUEST_TEMPLATES } from './questState';
 import type { Completion, Quest } from '../types';
 
 const now = new Date(2026, 10, 28, 15, 0).getTime();
@@ -38,10 +38,21 @@ describe('questStateFor', () => {
   });
 });
 
-describe('iconFor', () => {
-  it('maps titles to icons', () => {
-    expect(iconFor('Do the dishes')).toBe('dish');
-    expect(iconFor('Help with laundry')).toBe('shirt');
-    expect(iconFor('Feed the cat')).toBe('flag');
+describe('questIcon', () => {
+  it('uses a valid stored icon', () => {
+    expect(questIcon({ icon: 'paw' })).toBe('paw');
+  });
+  it('falls back to the flag for missing or unknown icons', () => {
+    expect(questIcon({})).toBe('flag');
+    expect(questIcon({ icon: 'rocket' })).toBe('flag');
+    expect(questIcon(undefined)).toBe('flag');
+  });
+});
+
+describe('activeQuestForTemplate', () => {
+  it('matches active quests by title, ignoring case', () => {
+    const dishes = { ...quest(false), id: 'q9', title: 'do the Dishes ' };
+    expect(activeQuestForTemplate(QUEST_TEMPLATES[0], [dishes])?.id).toBe('q9');
+    expect(activeQuestForTemplate(QUEST_TEMPLATES[0], [{ ...dishes, active: false }])).toBeUndefined();
   });
 });

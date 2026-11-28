@@ -14,8 +14,8 @@ export function seedData(now = Date.now()): Data {
     d.setHours(h, m, 0, 0);
     return Math.min(d.getTime(), now - 5 * min);
   };
-  const q = (id: string, title: string, description: string, rewardCents: number, oncePerDay: boolean, active = true) => ({
-    id, title, description, rewardCents, oncePerDay, active, createdBy: 'u_mom', createdAt: now - 20 * day,
+  const q = (id: string, title: string, icon: string, description: string, rewardCents: number, oncePerDay: boolean, active = true) => ({
+    id, title, ...(icon ? { icon } : {}), description, rewardCents, oncePerDay, active, createdBy: 'u_mom', createdAt: now - 20 * day,
   });
   const c = (id: string, questId: string, questTitle: string, rewardCents: number, status: 'pending' | 'approved' | 'rejected', submittedAt: number, reviewer?: string) => ({
     id, questId, questTitle, rewardCents, kidUid: 'u_sam', kidName: 'Sam', status, submittedAt,
@@ -29,16 +29,18 @@ export function seedData(now = Date.now()): Data {
       { id: 'sam@example.com', role: 'kid', name: 'Sam', uid: 'u_sam' },
     ],
     quests: [
-      q('q_dishes', 'Do the dishes', 'Plates and cups into the dishwasher', 100, false),
-      q('q_laundry', 'Help with laundry', 'Fold and put away your clothes', 75, false),
-      q('q_bed', 'Make your bed', 'Sheets straight, pillow on top', 25, true),
-      q('q_desk', 'Tidy your desk', 'Books stacked, nothing on the floor', 50, true),
-      q('q_plants', 'Water the plants', 'Living room and kitchen', 50, false),
-      q('q_trash', 'Take out the trash', 'Tuesday and Friday nights', 50, false, false),
-      q('q_car', 'Wash the car', 'With Dad, on the weekend', 200, false, false),
+      q('q_dishes', 'Do the dishes', 'dish', 'Plates and cups into the dishwasher', 100, false),
+      q('q_laundry', 'Help with laundry', 'shirt', 'Fold and put away your clothes', 75, false),
+      q('q_bed', 'Make your bed', 'bed', 'Sheets straight, pillow on top', 25, true),
+      q('q_desk', 'Tidy your desk', 'desk', 'Books stacked, nothing on the floor', 50, true),
+      q('q_plants', 'Water the plants', 'plant', 'Living room and kitchen', 50, false),
+      q('q_trash', 'Take out the trash', 'trash', 'Tuesday and Friday nights', 50, false, false),
+      q('q_car', 'Wash the car', '', 'With Dad, on the weekend', 200, false, false),
     ],
     completions: [
+      c('c_8f2a', 'q_dishes', 'Do the dishes', 100, 'pending', now - 2 * min),
       c('c_7d11', 'q_laundry', 'Help with laundry', 75, 'pending', now - 25 * min),
+      c('c_7a03', 'q_plants', 'Water the plants', 50, 'pending', at(0, 9, 40)),
       c('c_6b90', 'q_bed', 'Make your bed', 25, 'rejected', at(0, 8, 5), 'u_dad'),
       c('c_6a47', 'q_desk', 'Tidy your desk', 50, 'approved', at(0, 7, 50), 'u_mom'),
       c('c_5e02', 'q_dishes', 'Do the dishes', 100, 'approved', at(1, 19, 30), 'u_dad'),
@@ -84,6 +86,7 @@ export function createDemoBackend(): Backend {
   let data: Data = load<Data>(KEY) ?? seedData();
   let authEmail: string | null = load<string>(AUTH_KEY);
   let online = typeof navigator === 'undefined' ? true : navigator.onLine;
+  let remoteChange = false;
   const subs = new Set<(s: AppState) => void>();
 
   const auth = (): AuthState => {
@@ -95,10 +98,11 @@ export function createDemoBackend(): Backend {
   };
   const state = (): AppState => {
     const a = auth();
-    return { auth: a, data: a.status === 'ready' ? visibleTo(a.me, data) : emptyData(), loaded: true, online };
+    return { auth: a, data: a.status === 'ready' ? visibleTo(a.me, data) : emptyData(), loaded: true, online, remoteChange };
   };
-  const emit = () => {
-    save(KEY, data);
+  const emit = (remote = false) => {
+    remoteChange = remote;
+    if (!remote) save(KEY, data);
     const s = state();
     subs.forEach((cb) => cb(s));
   };
@@ -112,7 +116,7 @@ export function createDemoBackend(): Backend {
     window.addEventListener('offline', () => { online = false; emit(); });
     // keep several tabs of the demo in sync
     window.addEventListener('storage', (e) => {
-      if (e.key === KEY) { data = load<Data>(KEY) ?? seedData(); emit(); }
+      if (e.key === KEY) { data = load<Data>(KEY) ?? seedData(); emit(true); }
     });
   }
 
@@ -151,6 +155,11 @@ export function createDemoBackend(): Backend {
     },
     async remove(c, id) {
       replace(c, coll(c).filter((x) => x.id !== id));
+      emit();
+    },
+    async updateMany(c, updates) {
+      const byId = new Map(updates.map((u) => [u.id, u.patch]));
+      replace(c, coll(c).map((x) => (byId.has(x.id) ? { ...x, ...byId.get(x.id) } : x)));
       emit();
     },
     personas(): DemoPersona[] {

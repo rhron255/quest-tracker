@@ -1,14 +1,29 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useApp } from '../data/store';
 import { useFeedback } from '../components/feedback';
+import { useFresh } from '../components/LiveNotices';
 import { Icon } from '../components/Icon';
 import { EmptyState, OfflineBanner, SkeletonRows } from '../components/ui';
+import { dayLabel } from '../lib/dates';
 import { centsToInput, formatCents, parseDollars } from '../lib/money';
+import { activeQuestForTemplate, questIcon, QUEST_ICONS, QUEST_TEMPLATES } from '../lib/questState';
+import { questStats, type QuestStats } from '../lib/stats';
+import type { QuestIcon } from '../types';
+
+function statsLine(s: QuestStats): string {
+  if (s.approvedCount === 0 && s.rejectedCount === 0) return 'Not done yet';
+  let t = `Done ${s.approvedCount}× · ${formatCents(s.paidCents)} paid`;
+  if (s.rejectedCount > 0) t += ` · ${s.rejectedCount} rejected`;
+  return t;
+}
+
+// ---- list --------------------------------------------------------------------
 
 export function ParentQuests() {
   const { data, loaded, online, actions } = useApp();
   const { toast, guard } = useFeedback();
+  const fresh = useFresh();
   const [tab, setTab] = useState<'active' | 'archived'>('active');
   const active = data.quests.filter((q) => q.active);
   const archived = data.quests.filter((q) => !q.active);
@@ -35,15 +50,16 @@ export function ParentQuests() {
         ) : (
           <div className="list">
             {shown.map((q) => (
-              <div className="row" key={q.id}>
-                <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <p className="t-h3">{q.title}</p>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className={`row ${fresh.has(q.id) ? 'fresh' : ''}`} key={q.id} style={{ padding: '10px 6px 10px 12px' }}>
+                <div className="avatar" style={{ borderRadius: 12, width: 44, height: 44 }} aria-hidden="true"><Icon name={questIcon(q)} size={34} /></div>
+                <Link to={`/quests/${q.id}`} className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 3, color: 'inherit', textDecoration: 'none' }}>
+                  <span className="t-h3" style={{ fontSize: 16 }}>{q.title}</span>
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span className="chip chip-gold num">{formatCents(q.rewardCents)}</span>
                     {q.oncePerDay && <span className="chip chip-primary">Once a day</span>}
-                  </div>
-                </div>
-                <Link className="icon-btn" to={`/quests/${q.id}`} aria-label={`Edit ${q.title}`}><Icon name="edit" /></Link>
+                  </span>
+                  <span className="t-small muted" style={{ fontSize: 13 }}>{statsLine(questStats(q.id, data.completions))}</span>
+                </Link>
                 <button
                   className="icon-btn"
                   aria-label={`${q.active ? 'Archive' : 'Unarchive'} ${q.title}`}
@@ -65,18 +81,70 @@ export function ParentQuests() {
   );
 }
 
-const PRESETS = [25, 50, 100, 200];
+// ---- chore picker -----------------------------------------------------------------
+
+export function ParentQuestNew() {
+  const { data } = useApp();
+  return (
+    <>
+      <header className="topbar" style={{ paddingBottom: 4 }}>
+        <Link className="icon-btn" to="/quests" aria-label="Back to quests" style={{ marginLeft: -10 }}><Icon name="back" /></Link>
+        <h1 className="t-h2" style={{ flex: 1 }}>New quest</h1>
+      </header>
+      <main className="content" style={{ gap: 12, paddingTop: 6 }}>
+        <Link
+          to="/quests/new/blank"
+          className="card"
+          style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit', border: '2px dashed var(--primary)', background: 'var(--primary-soft)', boxShadow: 'none' }}
+        >
+          <div className="avatar" style={{ background: 'var(--primary)', color: 'var(--on-primary)', borderRadius: 12 }} aria-hidden="true"><Icon name="plus" size={30} /></div>
+          <div style={{ flex: 1 }}><p className="t-h3">Start from scratch</p><p className="t-small muted">Any title, icon and reward</p></div>
+          <Icon name="chevron" size={20} style={{ color: 'var(--primary)' }} />
+        </Link>
+        <h2 className="section-label">Or pick a common chore</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+          {QUEST_TEMPLATES.map((t, i) => {
+            const existing = activeQuestForTemplate(t, data.quests);
+            return (
+              <Link
+                key={t.title}
+                // an already-added chore opens the existing quest instead of making a duplicate
+                to={existing ? `/quests/${existing.id}` : `/quests/new/blank?template=${i}`}
+                className="card"
+                aria-label={existing ? `${t.title}, already added` : `${t.title}, ${formatCents(t.rewardCents)}`}
+                style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: 'inherit', boxShadow: 'none', opacity: existing ? 0.55 : 1 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div className="avatar" style={{ borderRadius: 12 }} aria-hidden="true"><Icon name={t.icon} size={30} /></div>
+                  {existing && <span className="chip chip-neutral" style={{ height: 22 }}>Added</span>}
+                </div>
+                <span className="t-h3" style={{ fontSize: 15, lineHeight: '20px' }}>{t.title}</span>
+                <span className="t-small" style={{ fontWeight: 800, color: 'var(--gold-text)' }}>{formatCents(t.rewardCents)}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="help" style={{ textAlign: 'center' }}>Picking one fills in the title, icon and a suggested reward. You can change anything.</p>
+      </main>
+    </>
+  );
+}
+
+// ---- create / edit form ----------------------------------------------------------------
 
 export function ParentQuestForm() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const nav = useNavigate();
   const { data, loaded, kids, actions } = useApp();
   const { toast, guard } = useFeedback();
   const existing = id ? data.quests.find((q) => q.id === id) : undefined;
+  const template = !id ? QUEST_TEMPLATES[Number(params.get('template'))] : undefined;
 
-  const [title, setTitle] = useState(existing?.title ?? '');
+  const [title, setTitle] = useState(existing?.title ?? template?.title ?? '');
   const [desc, setDesc] = useState(existing?.description ?? '');
-  const [reward, setReward] = useState(existing ? centsToInput(existing.rewardCents) : '');
+  const [icon, setIcon] = useState<QuestIcon | 'flag'>(existing ? questIcon(existing) : template?.icon ?? 'flag');
+  const [reward, setReward] = useState(existing ? centsToInput(existing.rewardCents) : template ? centsToInput(template.rewardCents) : '');
   const [once, setOnce] = useState(existing?.oncePerDay ?? false);
   const [tried, setTried] = useState(false);
 
@@ -92,24 +160,49 @@ export function ParentQuestForm() {
   const titleErr = tried && !title.trim();
   const rewardErr = tried && !(cents && cents > 0);
   const kidName = kids.length === 1 ? kids[0].name : 'a kid';
+  const stats = existing ? questStats(existing.id, data.completions) : null;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     setTried(true);
     if (!title.trim() || !cents || cents <= 0) return;
-    guard(actions.saveQuest(existing?.id, { title, description: desc, rewardCents: cents, oncePerDay: once, active: existing?.active ?? true }));
+    guard(actions.saveQuest(existing?.id, { title, description: desc, icon, rewardCents: cents, oncePerDay: once, active: existing?.active ?? true }));
     toast(existing ? 'Quest saved' : `“${title.trim()}” is on the board`);
+    nav('/quests');
+  };
+
+  const archive = () => {
+    if (!existing) return;
+    guard(actions.setQuestActive(existing, !existing.active));
+    toast(existing.active ? `Archived “${existing.title}”` : `“${existing.title}” is back on the board`);
     nav('/quests');
   };
 
   return (
     <form style={{ display: 'contents' }} onSubmit={save} noValidate>
-      <header className="topbar" style={{ paddingBottom: 8 }}>
-        <Link className="icon-btn" to="/quests" aria-label="Back to quests" style={{ marginLeft: -10 }}><Icon name="back" /></Link>
+      <header className="topbar" style={{ paddingBottom: 4 }}>
+        <Link className="icon-btn" to={existing ? '/quests' : '/quests/new'} aria-label={existing ? 'Back to quests' : 'Back to chore picker'} style={{ marginLeft: -10 }}><Icon name="back" /></Link>
         <h1 className="t-h2" style={{ flex: 1 }}>{existing ? 'Edit quest' : 'New quest'}</h1>
         {existing && <span className={`chip ${existing.active ? 'chip-success' : 'chip-neutral'}`}>{existing.active ? 'Active' : 'Archived'}</span>}
       </header>
-      <main className="content" style={{ gap: 18, paddingTop: 8 }}>
+      <main className="content" style={{ gap: 14, paddingTop: 6 }}>
+        {stats && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+            <div style={{ padding: '8px 10px', borderRadius: 12, background: 'var(--surface-2)' }}><p className="t-h3 num">{stats.approvedCount}×</p><p className="t-small muted" style={{ fontSize: 12 }}>done</p></div>
+            <div style={{ padding: '8px 10px', borderRadius: 12, background: 'var(--surface-2)' }}><p className="t-h3 num">{formatCents(stats.paidCents)}</p><p className="t-small muted" style={{ fontSize: 12 }}>paid out</p></div>
+            <div style={{ padding: '8px 10px', borderRadius: 12, background: 'var(--surface-2)' }}><p className="t-h3">{stats.lastDoneAt ? dayLabel(stats.lastDoneAt) : 'Never'}</p><p className="t-small muted" style={{ fontSize: 12 }}>last done</p></div>
+          </div>
+        )}
+        <div className="field">
+          <span className="label" id="icon-label">Icon</span>
+          <div role="group" aria-labelledby="icon-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 6 }}>
+            {QUEST_ICONS.map((ic) => (
+              <button type="button" key={ic} className="icon-pick" aria-pressed={icon === ic} aria-label={`${ic} icon`} onClick={() => setIcon(icon === ic ? 'flag' : ic)}>
+                <Icon name={ic} />
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="field">
           <label htmlFor="qt-title">Title</label>
           <input id="qt-title" className={`input ${titleErr ? 'error' : ''}`} value={title} maxLength={60} placeholder="Do the dishes" onChange={(e) => setTitle(e.target.value)} aria-invalid={titleErr} />
@@ -117,46 +210,35 @@ export function ParentQuestForm() {
         </div>
         <div className="field">
           <label htmlFor="qt-desc">Description <span className="muted" style={{ fontWeight: 600 }}>(optional)</span></label>
-          <textarea id="qt-desc" className="input" value={desc} maxLength={140} placeholder="Plates and cups into the dishwasher" onChange={(e) => setDesc(e.target.value)} />
+          <input id="qt-desc" className="input" value={desc} maxLength={140} placeholder="Plates and cups into the dishwasher" onChange={(e) => setDesc(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="qt-reward">Reward</label>
-          <div style={{ position: 'relative' }}>
-            <span style={{ position: 'absolute', left: 14, top: 12, fontWeight: 800, color: 'var(--text-3)' }} aria-hidden="true">$</span>
-            <input id="qt-reward" className={`input num ${rewardErr ? 'error' : ''}`} inputMode="decimal" placeholder="0.50" value={reward} onChange={(e) => setReward(e.target.value)} style={{ paddingLeft: 30 }} aria-invalid={rewardErr} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <span style={{ position: 'absolute', left: 14, top: 12, fontWeight: 800, color: 'var(--text-3)' }} aria-hidden="true">$</span>
+              <input id="qt-reward" className={`input num ${rewardErr ? 'error' : ''}`} inputMode="decimal" placeholder="0.50" value={reward} onChange={(e) => setReward(e.target.value)} style={{ paddingLeft: 30 }} aria-invalid={rewardErr} />
+            </div>
+            <button type="button" className="btn btn-secondary" style={{ padding: '0 12px' }} onClick={() => setReward(centsToInput(25))}>$0.25</button>
+            <button type="button" className="btn btn-secondary" style={{ padding: '0 12px' }} onClick={() => setReward(centsToInput(100))}>$1</button>
           </div>
           {rewardErr && <p className="help error" role="alert">Enter a reward like 0.50.</p>}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {PRESETS.map((p) => (
-              <button type="button" key={p} className="btn btn-sm btn-secondary" onClick={() => setReward(centsToInput(p))}>{formatCents(p)}</button>
-            ))}
-          </div>
         </div>
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px' }}>
+        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', boxShadow: 'none' }}>
           <div style={{ flex: 1 }}>
             <p className="t-h3" id="once-label">Once per day</p>
-            <p className="help">After {kidName} does it, it's locked until tomorrow.</p>
+            <p className="help">Locked after {kidName} does it, until tomorrow.</p>
           </div>
           <button type="button" className={`switch ${once ? 'on' : ''}`} role="switch" aria-checked={once} aria-labelledby="once-label" onClick={() => setOnce(!once)} />
         </div>
-        <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button type="submit" className="btn btn-primary btn-lg btn-block">Save quest</button>
+        <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
           {existing && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
-              style={{ color: 'var(--text-2)' }}
-              onClick={() => {
-                guard(actions.setQuestActive(existing, !existing.active));
-                toast(existing.active ? `Archived “${existing.title}”` : `“${existing.title}” is back on the board`);
-                nav('/quests');
-              }}
-            >
+            <button type="button" className="btn btn-secondary" style={{ flex: 'none' }} onClick={archive}>
               <Icon name={existing.active ? 'archive' : 'unarchive'} />
-              {existing.active ? 'Archive quest' : 'Unarchive quest'}
+              {existing.active ? 'Archive' : 'Unarchive'}
             </button>
           )}
+          <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Save quest</button>
         </div>
       </main>
     </form>

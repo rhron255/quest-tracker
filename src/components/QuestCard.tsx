@@ -1,14 +1,16 @@
 import { Icon } from './Icon';
 import { Coin } from './ui';
+import { useFresh } from './LiveNotices';
 import { formatCents } from '../lib/money';
-import { iconFor, type QuestCardState } from '../lib/questState';
+import { questIcon, type QuestCardState } from '../lib/questState';
 import type { Quest } from '../types';
 
 export function QuestCard({ quest, state, onDone }: { quest: Quest; state: QuestCardState; onDone: () => void }) {
+  const fresh = useFresh().has(quest.id);
   const canDo = state === 'avail' || state === 'rejected';
   return (
-    <article className={`quest ${state === 'avail' ? '' : state}`}>
-      <div className="q-icon"><Icon name={iconFor(quest.title)} /></div>
+    <article className={`quest ${state === 'avail' ? '' : state} ${fresh ? 'fresh' : ''}`}>
+      <div className="q-icon"><Icon name={questIcon(quest)} /></div>
       <div className="q-body">
         <h3 className="q-title">{quest.title}</h3>
         {state === 'avail' && quest.description && <p className="q-desc">{quest.description}</p>}

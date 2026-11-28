@@ -19,9 +19,10 @@ export function tabsFor(role: Role, pendingCount: number): TabDef[] {
     ];
   }
   const tabs: TabDef[] = [
-    { to: '/', label: 'Approvals', icon: 'inbox', count: pendingCount },
+    { to: '/', label: 'Home', icon: 'home' },
+    { to: '/approvals', label: 'Approvals', icon: 'inbox', count: pendingCount },
     { to: '/quests', label: 'Quests', icon: 'flag' },
-    { to: '/ledger', label: 'Ledger', icon: 'book' },
+    { to: '/ledger', label: 'Ledger', icon: 'ledger' },
     { to: '/family', label: 'Family', icon: 'users' },
   ];
   if (role === 'admin') tabs.push({ to: '/admin', label: 'Admin', icon: 'shield' });
@@ -50,10 +51,10 @@ export function Avatar({ name, style }: { name: string; style?: React.CSSPropert
   return <div className="avatar" aria-hidden="true" style={style}>{(name.trim()[0] ?? '?').toUpperCase()}</div>;
 }
 
-export function EmptyState({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
+export function EmptyState({ icon, title, tone, children }: { icon: IconName; title: string; tone?: 'success'; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="art"><Icon name={icon} /></div>
+      <div className="art" style={tone === 'success' ? { background: 'var(--success-soft)', color: 'var(--success)' } : undefined}><Icon name={icon} /></div>
       <h2 className="t-h2">{title}</h2>
       {children && <p className="t-body muted" style={{ maxWidth: 260 }}>{children}</p>}
     </div>

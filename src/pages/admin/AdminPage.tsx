@@ -3,10 +3,13 @@ import { useApp } from '../../data/store';
 import { useFeedback } from '../../components/feedback';
 import { Icon } from '../../components/Icon';
 import { OfflineBanner } from '../../components/ui';
+import { questIcon, QUEST_ICONS } from '../../lib/questState';
 import { breakdownFor, findIssues } from '../../lib/balance';
 import { stamp } from '../../lib/dates';
 import { centsToInput, formatCents, formatSigned, parseDollars } from '../../lib/money';
 import type { CollectionName } from '../../types';
+
+const NO_ICON = '(none)';
 
 type Row = Record<string, unknown> & { id: string };
 type EditKind = 'text' | 'money' | 'signedMoney' | 'bool' | { options: string[] };
@@ -45,12 +48,24 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null);
   const [raw, setRaw] = useState<{ coll: CollectionName; id: string; text: string } | null>(null);
+  const [adjOpen, setAdjOpen] = useState(false);
 
   const columns: Record<CollectionName, Col[]> = useMemo(
     () => ({
       quests: [
         { key: 'id', label: 'id', render: (r) => r.id, mono: true },
         { key: 'title', label: 'Title', render: (r) => String(r.title), edit: 'text' },
+        {
+          key: 'icon',
+          label: 'Icon',
+          render: (r) => (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Icon name={questIcon(r)} size={18} />
+              {typeof r.icon === 'string' ? r.icon : '—'}
+            </span>
+          ),
+          edit: { options: [NO_ICON, ...QUEST_ICONS] },
+        },
         { key: 'rewardCents', label: 'Reward', render: (r) => money(r.rewardCents), edit: 'money' },
         { key: 'oncePerDay', label: 'Once/day', render: (r) => yesNo(r.oncePerDay), edit: 'bool' },
         { key: 'active', label: 'Active', render: (r) => yesNo(r.active), edit: 'bool' },
@@ -106,7 +121,12 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
     for (const c of cols) {
       if (!c.edit) continue;
       const v = r[c.key];
-      values[c.key] = c.edit === 'money' || c.edit === 'signedMoney' ? (typeof v === 'number' ? centsToInput(v) : '') : c.edit === 'bool' ? (v ? 'yes' : 'no') : String(v ?? '');
+      values[c.key] =
+        c.edit === 'money' || c.edit === 'signedMoney'
+          ? typeof v === 'number' ? centsToInput(v) : ''
+          : c.edit === 'bool' ? (v ? 'yes' : 'no')
+          : c.key === 'icon' && typeof v !== 'string' ? NO_ICON
+          : String(v ?? '');
     }
     setEditing({ id: r.id, values });
   };
@@ -125,6 +145,7 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
         }
         patch[c.key] = cents;
       } else if (c.edit === 'bool') patch[c.key] = v === 'yes';
+      else if (v === NO_ICON) continue; // removing a field: use Raw JSON
       else patch[c.key] = v;
     }
     guard(backend.update(tab, editing.id, patch));
@@ -155,6 +176,66 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
     } catch (e) {
       rawError = (e as Error).message;
     }
+  }
+
+  const rawPanel = raw && (
+    <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <h2 className="t-h3">Raw JSON</h2>
+              <span className="t-mono muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{raw.coll}/{raw.id}</span>
+            </div>
+            <textarea className="code" aria-label="Document JSON" spellCheck={false} value={raw.text} onChange={(e) => setRaw({ ...raw, text: e.target.value })} />
+            <p className={`help ${rawError ? 'error' : ''}`}>{rawError ? `Invalid JSON · ${rawError}` : `Valid JSON · ${Object.keys(rawParsed ?? {}).length} fields`}</p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn btn-sm btn-secondary" onClick={() => setRaw(null)}>Close</button>
+              <button
+                className="btn btn-sm btn-primary"
+                disabled={!rawParsed}
+                onClick={async () => {
+                  if (!rawParsed) return;
+                  const ok = await confirm({ title: 'Replace this document?', body: `${raw.coll}/${raw.id} will be overwritten with this JSON.`, confirmLabel: 'Save document', danger: false });
+                  if (!ok) return;
+                  guard(backend.set(raw.coll, raw.id, rawParsed));
+                  toast(`Saved ${raw.coll}/${raw.id}`);
+                }}
+              >
+                Save document
+              </button>
+            </div>
+          </div>
+  );
+
+  const saveAdjustment = (uid: string, cents: number, reason: string) => {
+    guard(actions.addAdjustment(uid, cents, reason));
+    toast(`Adjustment ${formatSigned(cents)} added`);
+  };
+
+  if (!desktop) {
+    return (
+      <AdminMobile
+        tab={tab}
+        setTab={(t) => { setTab(t); setEditing(null); setRaw(null); }}
+        rows={rows}
+        cols={cols}
+        hasKid={hasKid}
+        kidFilter={kidFilter}
+        setKidFilter={setKidFilter}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        editing={editing}
+        setEditing={setEditing}
+        startEdit={startEdit}
+        saveEdit={saveEdit}
+        del={del}
+        openRaw={openRaw}
+        raw={raw}
+        closeRaw={() => setRaw(null)}
+        rawPanel={rawPanel}
+        adjOpen={adjOpen}
+        setAdjOpen={setAdjOpen}
+        onAdjust={saveAdjustment}
+      />
+    );
   }
 
   return (
@@ -231,7 +312,7 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
                     <td style={{ textAlign: 'right' }}>
                       <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Edit ${r.id}`} onClick={() => startEdit(r)}><Icon name="edit" size={18} /></button>
                       <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Raw JSON ${r.id}`} onClick={() => openRaw(r)}><Icon name="braces" size={18} /></button>
-                      <button className="icon-btn" style={{ width: 36, height: 36, color: 'var(--danger)' }} aria-label={`Delete ${r.id}`} onClick={() => del(r)}><Icon name="trash" size={18} /></button>
+                      <button className="icon-btn" style={{ width: 36, height: 36, color: 'var(--danger)' }} aria-label={`Delete ${r.id}`} onClick={() => del(r)}><Icon name="delete" size={18} /></button>
                     </td>
                   </tr>
                 ),
@@ -242,62 +323,20 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
       </section>
 
       <aside style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {raw && (
-          <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <h2 className="t-h3">Raw JSON</h2>
-              <span className="t-mono muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{raw.coll}/{raw.id}</span>
-            </div>
-            <textarea className="code" aria-label="Document JSON" spellCheck={false} value={raw.text} onChange={(e) => setRaw({ ...raw, text: e.target.value })} />
-            <p className={`help ${rawError ? 'error' : ''}`}>{rawError ? `Invalid JSON · ${rawError}` : `Valid JSON · ${Object.keys(rawParsed ?? {}).length} fields`}</p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="btn btn-sm btn-secondary" onClick={() => setRaw(null)}>Close</button>
-              <button
-                className="btn btn-sm btn-primary"
-                disabled={!rawParsed}
-                onClick={async () => {
-                  if (!rawParsed) return;
-                  const ok = await confirm({ title: 'Replace this document?', body: `${raw.coll}/${raw.id} will be overwritten with this JSON.`, confirmLabel: 'Save document', danger: false });
-                  if (!ok) return;
-                  guard(backend.set(raw.coll, raw.id, rawParsed));
-                  toast(`Saved ${raw.coll}/${raw.id}`);
-                }}
-              >
-                Save document
-              </button>
-            </div>
-          </div>
-        )}
+        {rawPanel}
         {kids.map((k) => <Breakdown key={k.uid} uid={k.uid} name={k.name} />)}
-        <AdjustmentForm onAdd={(uid, cents, reason) => { guard(actions.addAdjustment(uid, cents, reason)); toast(`Adjustment ${formatSigned(cents)} added`); }} />
-        {backend.reset && (
-          <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 className="t-h3">Demo data</h2>
-            <p className="help">Demo mode stores everything in this browser. Reset to start over with the sample family.</p>
-            <button
-              className="btn btn-sm btn-danger-soft"
-              onClick={async () => {
-                if (await confirm({ title: 'Reset demo data?', body: 'All changes in this browser are replaced with the sample data.', confirmLabel: 'Reset' })) {
-                  backend.reset!();
-                  toast('Demo data reset');
-                }
-              }}
-            >
-              Reset demo data
-            </button>
-          </div>
-        )}
-        {!desktop && <div style={{ height: 8 }} />}
+        <AdjustmentForm onAdd={saveAdjustment} />
+        <ResetDemoCard />
       </aside>
     </div>
   );
 }
 
-function EditCell({ kind, label, value, onChange, onEnter }: { kind: EditKind; label: string; value: string; onChange: (v: string) => void; onEnter: () => void }) {
+function EditCell({ id, large, kind, label, value, onChange, onEnter }: { id?: string; large?: boolean; kind: EditKind; label: string; value: string; onChange: (v: string) => void; onEnter: () => void }) {
   if (kind === 'bool' || typeof kind === 'object') {
     const options = kind === 'bool' ? ['yes', 'no'] : kind.options;
     return (
-      <select className="select" style={{ height: 32 }} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className="select" style={{ height: large ? 44 : 32 }} aria-label={large ? undefined : label} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => <option key={o}>{o}</option>)}
       </select>
     );
@@ -305,9 +344,10 @@ function EditCell({ kind, label, value, onChange, onEnter }: { kind: EditKind; l
   const isMoney = kind === 'money' || kind === 'signedMoney';
   return (
     <input
-      className={`cell-input ${isMoney ? 'num' : ''}`}
-      style={{ width: isMoney ? 80 : 180 }}
-      aria-label={label}
+      id={id}
+      className={large ? `input ${isMoney ? 'num' : ''}` : `cell-input ${isMoney ? 'num' : ''}`}
+      style={large ? undefined : { width: isMoney ? 80 : 180 }}
+      aria-label={large ? undefined : label}
       inputMode={isMoney ? 'decimal' : undefined}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -385,5 +425,200 @@ function AdjustmentForm({ onAdd }: { onAdd: (uid: string, cents: number, reason:
       {err && <p className="help error" role="alert">{err}</p>}
       <button className="btn btn-primary" type="submit">Add adjustment</button>
     </form>
+  );
+}
+
+function ResetDemoCard() {
+  const { backend } = useApp();
+  const { confirm, toast } = useFeedback();
+  if (!backend.reset) return null;
+  return (
+    <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 className="t-h3">Demo data</h2>
+      <p className="help">Demo mode stores everything in this browser. Reset to start over with the sample family.</p>
+      <button
+        className="btn btn-sm btn-danger-soft"
+        onClick={async () => {
+          if (await confirm({ title: 'Reset demo data?', body: 'All changes in this browser are replaced with the sample data.', confirmLabel: 'Reset' })) {
+            backend.reset!();
+            toast('Demo data reset');
+          }
+        }}
+      >
+        Reset demo data
+      </button>
+    </div>
+  );
+}
+
+// ---- mobile layout (AdminMobile design) ------------------------------------------------------
+
+const hhmm = (t: unknown) =>
+  typeof t === 'number' ? new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+
+/** Title, amount and status chip for a document card. */
+function summarize(tab: CollectionName, r: Row, nameOf: (uid?: string | null) => string): { title: string; amount?: React.ReactNode; chip?: React.ReactNode; t?: unknown } {
+  const gold = (v: unknown) => <span className="num" style={{ color: 'var(--gold-text)' }}>{typeof v === 'number' ? formatCents(v) : String(v)}</span>;
+  switch (tab) {
+    case 'quests':
+      return { title: String(r.title), amount: gold(r.rewardCents), chip: <span className={`chip ${r.active ? 'chip-success' : 'chip-neutral'}`}>{r.active ? 'active' : 'archived'}</span>, t: r.createdAt };
+    case 'completions':
+      return { title: String(r.questTitle), amount: gold(r.rewardCents), chip: statusChip(r.status), t: r.submittedAt };
+    case 'redemptions':
+      return { title: `${nameOf(String(r.kidUid))} redeemed${r.note ? ` “${String(r.note)}”` : ''}`, amount: gold(r.amountCents), t: r.createdAt };
+    case 'adjustments':
+      return { title: String(r.reason || 'Adjustment'), amount: signed(r.amountCents), t: r.createdAt };
+    case 'roles':
+      return { title: String(r.name), chip: <span className="chip chip-neutral">{String(r.role)}</span> };
+  }
+}
+
+type Editing = { id: string; values: Record<string, string> } | null;
+
+interface MobileProps {
+  tab: CollectionName;
+  setTab: (t: CollectionName) => void;
+  rows: Row[];
+  cols: Col[];
+  hasKid: boolean;
+  kidFilter: string;
+  setKidFilter: (v: string) => void;
+  statusFilter: string;
+  setStatusFilter: (v: string) => void;
+  editing: Editing;
+  setEditing: (e: Editing) => void;
+  startEdit: (r: Row) => void;
+  saveEdit: () => void;
+  del: (r: Row) => void;
+  openRaw: (r: Row) => void;
+  raw: { coll: CollectionName; id: string; text: string } | null;
+  closeRaw: () => void;
+  rawPanel: React.ReactNode;
+  adjOpen: boolean;
+  setAdjOpen: (v: boolean) => void;
+  onAdjust: (uid: string, cents: number, reason: string) => void;
+}
+
+function AdminMobile(p: MobileProps) {
+  const { data, kids, nameOf, online } = useApp();
+  const editRow = p.editing ? p.rows.find((r) => r.id === p.editing!.id) : undefined;
+
+  return (
+    <>
+      <header className="topbar">
+        <h1 className="t-h1">Admin</h1>
+        <button className="btn btn-sm btn-secondary" onClick={() => p.setAdjOpen(true)}><Icon name="plus" />Adjustment</button>
+      </header>
+      <OfflineBanner online={online} />
+      <main className="content" style={{ gap: 10 }}>
+        {kids.map((k) => {
+          const b = breakdownFor(k.uid, data);
+          const issues = findIssues(k.uid, data);
+          return (
+            <div key={k.uid} className="balance" style={{ padding: '10px 14px', gap: 10, flexWrap: 'wrap' }}>
+              <span className="t-small num" style={{ flex: 1, fontWeight: 700 }}>
+                {k.name}: <span className="amt-pos">{formatSigned(b.approvedCents)}</span>{' '}
+                <span className={b.adjustmentsCents < 0 ? 'amt-neg' : 'amt-pos'}>{formatSigned(b.adjustmentsCents)}</span>{' '}
+                <span className="amt-neg">{formatSigned(-b.redeemedCents)}</span>
+              </span>
+              <span className="t-h2 num">= {formatCents(b.balanceCents)}</span>
+              {issues.length > 0 && (
+                <span className="chip chip-danger issue">{issues.length} {issues.length === 1 ? 'issue' : 'issues'}: {issues[0]}</span>
+              )}
+            </div>
+          );
+        })}
+        <nav className="adm-chips" aria-label="Collections">
+          {TABS.map((t) => (
+            <button key={t.key} className={`chip ${p.tab === t.key ? 'chip-primary' : 'chip-neutral'}`} aria-current={p.tab === t.key ? 'page' : undefined} onClick={() => p.setTab(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        {(p.hasKid || p.tab === 'completions') && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            {p.hasKid && (
+              <select className="select" style={{ flex: 1 }} aria-label="Kid" value={p.kidFilter} onChange={(e) => p.setKidFilter(e.target.value)}>
+                <option value="">All kids</option>
+                {kids.map((k) => <option key={k.uid} value={k.uid}>{k.name}</option>)}
+              </select>
+            )}
+            {p.tab === 'completions' && (
+              <select className="select" style={{ flex: 1 }} aria-label="Status" value={p.statusFilter} onChange={(e) => p.setStatusFilter(e.target.value)}>
+                <option value="">Any status</option>
+                <option>pending</option>
+                <option>approved</option>
+                <option>rejected</option>
+              </select>
+            )}
+          </div>
+        )}
+        {p.rows.length === 0 && <p className="t-small muted" style={{ textAlign: 'center', padding: 24 }}>No documents</p>}
+        {p.rows.map((r) => {
+          const s = summarize(p.tab, r, nameOf);
+          const t = hhmm(s.t);
+          return (
+            <div key={r.id} className="card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'none' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p className="t-h3" style={{ fontSize: 15, overflowWrap: 'anywhere' }}>{s.title} {s.amount}</p>
+                <p className="t-mono muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.id}{t ? ` · ${t}` : ''}</p>
+              </div>
+              {s.chip}
+              <button className="icon-btn" style={{ width: 40, height: 40 }} aria-label={`Edit ${r.id}`} onClick={() => p.startEdit(r)}><Icon name="edit" /></button>
+              <button className="icon-btn" style={{ width: 40, height: 40, color: 'var(--danger)' }} aria-label={`Delete ${r.id}`} onClick={() => p.del(r)}><Icon name="delete" /></button>
+            </div>
+          );
+        })}
+        <ResetDemoCard />
+      </main>
+
+      {p.editing && editRow && (
+        <div className="overlay" onClick={() => p.setEditing(null)}>
+          <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" onClick={(e) => e.stopPropagation()}>
+            <div className="grab" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <h2 id="edit-title" className="t-h2">Edit <span className="t-mono muted">{p.tab}/{editRow.id}</span></h2>
+              <button type="button" className="icon-btn" aria-label="Close" onClick={() => p.setEditing(null)}><Icon name="x" /></button>
+            </div>
+            {p.cols.filter((c) => c.edit).map((c) => (
+              <div className="field" key={c.key}>
+                <label htmlFor={`m-${c.key}`}>{c.label}</label>
+                <EditCell
+                  id={`m-${c.key}`}
+                  large
+                  kind={c.edit!}
+                  label={c.label}
+                  value={p.editing!.values[c.key]}
+                  onChange={(v) => p.setEditing({ ...p.editing!, values: { ...p.editing!.values, [c.key]: v } })}
+                  onEnter={p.saveEdit}
+                />
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-secondary" onClick={() => { const row = editRow; p.setEditing(null); p.openRaw(row); }}><Icon name="braces" />Raw JSON</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={p.saveEdit}>Save</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {p.raw && (
+        <div className="overlay" onClick={p.closeRaw}>
+          <section className="sheet" role="dialog" aria-modal="true" aria-label="Raw JSON" onClick={(e) => e.stopPropagation()}>
+            <div className="grab" />
+            {p.rawPanel}
+          </section>
+        </div>
+      )}
+
+      {p.adjOpen && (
+        <div className="overlay" onClick={() => p.setAdjOpen(false)}>
+          <section className="sheet" role="dialog" aria-modal="true" aria-label="Add adjustment" onClick={(e) => e.stopPropagation()}>
+            <div className="grab" />
+            <AdjustmentForm onAdd={(uid, cents, reason) => { p.onAdjust(uid, cents, reason); p.setAdjOpen(false); }} />
+          </section>
+        </div>
+      )}
+    </>
   );
 }

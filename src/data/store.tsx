@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppState, Backend } from '../backend/types';
-import type { Completion, Me, Quest, Redemption, Role, RoleDoc } from '../types';
+import type { Completion, Me, Quest, QuestIcon, Redemption, Role, RoleDoc } from '../types';
 
 interface Ctx {
   backend: Backend;
@@ -33,7 +33,7 @@ export function useApp() {
     return { kids, nameOf };
   }, [data.roles, me]);
   const actions = useMemo(() => makeActions(backend, me), [backend, me]);
-  return { backend, me, data, loaded: state.loaded, online: state.online, ...helpers, actions };
+  return { backend, me, data, loaded: state.loaded, online: state.online, remoteChange: state.remoteChange, ...helpers, actions };
 }
 
 export function makeActions(b: Backend, me: Me) {
@@ -52,11 +52,16 @@ export function makeActions(b: Backend, me: Me) {
     review: (c: Completion, status: 'approved' | 'rejected') =>
       b.update('completions', c.id, { status, reviewedBy: me.uid, reviewedAt: now() }),
     unreview: (c: Completion) => b.update('completions', c.id, { status: 'pending', reviewedBy: null, reviewedAt: null }),
+    approveAll: (cs: Completion[]) =>
+      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'approved', reviewedBy: me.uid, reviewedAt: now() } }))),
+    unreviewAll: (cs: Completion[]) =>
+      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } }))),
     redeem: (amountCents: number, note: string) =>
       b.create('redemptions', { kidUid: me.uid, amountCents, ...(note.trim() ? { note: note.trim() } : {}), createdAt: now() }),
     undoRedemption: (r: Redemption) => b.remove('redemptions', r.id),
-    saveQuest: (id: string | undefined, f: { title: string; description: string; rewardCents: number; oncePerDay: boolean; active: boolean }) => {
-      const fields = { title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents, oncePerDay: f.oncePerDay, active: f.active };
+    saveQuest: (id: string | undefined, f: { title: string; description: string; icon: QuestIcon | 'flag'; rewardCents: number; oncePerDay: boolean; active: boolean }) => {
+      const fields: Record<string, unknown> = { title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents, oncePerDay: f.oncePerDay, active: f.active };
+      if (f.icon !== 'flag') fields.icon = f.icon;
       return id ? b.update('quests', id, fields) : b.create('quests', { ...fields, createdBy: me.uid, createdAt: now() });
     },
     setQuestActive: (q: Quest, active: boolean) => b.update('quests', q.id, { active }),

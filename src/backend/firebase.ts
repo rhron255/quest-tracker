@@ -12,6 +12,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -28,13 +29,14 @@ export function createFirebaseBackend(): Backend {
   let data: Data = emptyData();
   let loaded = false;
   let online = navigator.onLine;
+  let remoteChange = false;
   const subs = new Set<(s: AppState) => void>();
   let roleUnsub: Unsubscribe | null = null;
   let dataUnsubs: Unsubscribe[] = [];
   let listeningAs = ''; // `${uid}:${role}` the data listeners were started for
 
   const emit = () => {
-    const s: AppState = { auth: authState, data, loaded, online };
+    const s: AppState = { auth: authState, data, loaded, online, remoteChange };
     subs.forEach((cb) => cb(s));
   };
   const stopData = () => {
@@ -67,6 +69,8 @@ export function createFirebaseBackend(): Backend {
           q,
           (snap) => {
             data = { ...data, [name]: snap.docs.map((d) => ({ ...d.data(), id: d.id })) };
+            // local writes arrive with pending writes; everything else came from another device
+            remoteChange = !snap.metadata.hasPendingWrites;
             seen.add(name);
             if (seen.size === queries.length) loaded = true;
             emit();
@@ -122,7 +126,7 @@ export function createFirebaseBackend(): Backend {
     mode: 'firebase',
     subscribe(cb) {
       subs.add(cb);
-      cb({ auth: authState, data, loaded, online });
+      cb({ auth: authState, data, loaded, online, remoteChange: false });
       return () => { subs.delete(cb); };
     },
     async signIn() {
@@ -143,6 +147,11 @@ export function createFirebaseBackend(): Backend {
     },
     async remove(c, id) {
       await deleteDoc(doc(db, c, id));
+    },
+    async updateMany(c, updates) {
+      const batch = writeBatch(db);
+      for (const u of updates) batch.update(doc(db, c, u.id), u.patch as Record<string, never>);
+      await batch.commit();
     },
   };
 }

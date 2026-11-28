@@ -63,7 +63,7 @@ export function ParentFamily() {
               </div>
               <span className={`chip ${CHIP[r.role]}`}>{LABEL[r.role]}</span>
               {canRemove(r) ? (
-                <button className="icon-btn" aria-label={`Remove ${r.name}`} onClick={() => remove(r)}><Icon name="trash" /></button>
+                <button className="icon-btn" aria-label={`Remove ${r.name}`} onClick={() => remove(r)}><Icon name="delete" /></button>
               ) : (
                 <span style={{ width: 44 }} />
               )}

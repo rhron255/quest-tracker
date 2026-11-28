@@ -80,6 +80,7 @@ roles/{email}
 quests/{id}
   title: string
   description?: string
+  icon?: 'dish' | 'shirt' | 'desk' | 'bed' | 'plant' | 'trash' | 'book' | 'paw'   // missing → flag icon
   rewardCents: number     // integer > 0
   oncePerDay: boolean
   active: boolean         // false = archived

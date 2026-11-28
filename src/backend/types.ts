@@ -12,6 +12,8 @@ export interface AppState {
   /** false until the first snapshot of every collection arrived */
   loaded: boolean;
   online: boolean;
+  /** true when the latest data change came from another device / tab (drives live notices) */
+  remoteChange: boolean;
 }
 
 /** A sign-in choice on the demo sign-in screen. */
@@ -31,6 +33,8 @@ export interface Backend {
   update(coll: CollectionName, id: string, patch: Record<string, unknown>): Promise<void>;
   set(coll: CollectionName, id: string, data: Record<string, unknown>): Promise<void>;
   remove(coll: CollectionName, id: string): Promise<void>;
+  /** Several updates in one atomic write. */
+  updateMany(coll: CollectionName, updates: { id: string; patch: Record<string, unknown> }[]): Promise<void>;
   /** Demo only */
   personas?(): DemoPersona[];
   reset?(): void;

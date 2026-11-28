@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -113,6 +113,21 @@ describe('parent', () => {
     await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { active: false }));
     await assertFails(addDoc(collection(as('mom'), 'quests'), { title: '', rewardCents: 50, oncePerDay: true, active: true }));
     await assertFails(addDoc(collection(as('mom'), 'quests'), { title: 'X', rewardCents: 0.5, oncePerDay: true, active: true }));
+  });
+  it('validates the optional quest icon', async () => {
+    await assertSucceeds(addDoc(collection(as('mom'), 'quests'), { title: 'Feed pet', icon: 'paw', rewardCents: 25, oncePerDay: true, active: true, createdBy: 'u_mom', createdAt: 1 }));
+    await assertFails(addDoc(collection(as('mom'), 'quests'), { title: 'Feed pet', icon: 'rocket', rewardCents: 25, oncePerDay: true, active: true, createdBy: 'u_mom', createdAt: 1 }));
+    // existing quests without an icon can still be edited
+    await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { rewardCents: 125 }));
+    await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { icon: 'dish' }));
+  });
+  it('approves several completions in one batch', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'completions/c2'), completion({ questTitle: 'Again' })));
+    const db = as('mom');
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'completions/c1'), { status: 'approved', reviewedBy: 'u_mom', reviewedAt: 3 });
+    batch.update(doc(db, 'completions/c2'), { status: 'approved', reviewedBy: 'u_mom', reviewedAt: 3 });
+    await assertSucceeds(batch.commit());
   });
   it('undoes redemptions', async () => {
     await assertSucceeds(deleteDoc(doc(as('mom'), 'redemptions/r1')));

@@ -92,7 +92,7 @@ export function ParentLedger() {
         {!loaded ? (
           <SkeletonRows n={4} />
         ) : entries.length === 0 ? (
-          <EmptyState icon="book" title="No activity yet">Approved quests, redemptions and adjustments show up here.</EmptyState>
+          <EmptyState icon="ledger" title="No activity yet">Approved quests, redemptions and adjustments show up here.</EmptyState>
         ) : (
           groups.map((g) => (
             <section key={g.label} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
