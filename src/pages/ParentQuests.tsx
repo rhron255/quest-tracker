@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { EmptyState, OfflineBanner, SkeletonRows } from '../components/ui';
 import { dayLabel } from '../lib/dates';
 import { centsToInput, formatCents, parseDollars } from '../lib/money';
-import { activeQuestForTemplate, questIcon, questRepeat, QUEST_ICONS, QUEST_TEMPLATES, repeatLabel } from '../lib/questState';
+import { activeQuestForTemplate, isDoneQuest, questIcon, questRepeat, QUEST_ICONS, QUEST_TEMPLATES, repeatLabel } from '../lib/questState';
 import { questStats, type QuestStats } from '../lib/stats';
 import type { QuestIcon } from '../types';
 
@@ -39,17 +39,20 @@ export function ParentQuests() {
       <main className="content">
         <div className="seg" role="tablist" aria-label="Show">
           <button className={tab === 'active' ? 'on' : ''} role="tab" aria-selected={tab === 'active'} onClick={() => setTab('active')}>Active · {active.length}</button>
-          <button className={tab === 'archived' ? 'on' : ''} role="tab" aria-selected={tab === 'archived'} onClick={() => setTab('archived')}>Archived · {archived.length}</button>
+          <button className={tab === 'archived' ? 'on' : ''} role="tab" aria-selected={tab === 'archived'} onClick={() => setTab('archived')}>Done & archived · {archived.length}</button>
         </div>
         {!loaded ? (
           <SkeletonRows n={4} />
         ) : shown.length === 0 ? (
-          <EmptyState icon="flag" title={tab === 'active' ? 'No active quests' : 'Nothing archived'}>
-            {tab === 'active' ? 'Tap “New quest” to post the first one.' : 'Archived quests show up here.'}
+          <EmptyState icon="flag" title={tab === 'active' ? 'No active quests' : 'Nothing done or archived'}>
+            {tab === 'active' ? 'Tap “New quest” to post the first one.' : 'One-time quests land here once approved, with archived ones.'}
           </EmptyState>
         ) : (
           <div className="list">
-            {shown.map((q) => (
+            {shown.map((q) => {
+              // one-time quests closed by approval are "Done" and get "Reopen"; hand-archived ones "Unarchive"
+              const done = isDoneQuest(q, data.completions);
+              return (
               <div className={`row ${fresh.has(q.id) ? 'fresh' : ''}`} key={q.id} style={{ padding: '10px 6px 10px 12px' }}>
                 <div className="avatar" style={{ borderRadius: 12, width: 44, height: 44 }} aria-hidden="true"><Icon name={questIcon(q)} size={34} /></div>
                 <Link to={`/quests/${q.id}`} className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 3, color: 'inherit', textDecoration: 'none' }}>
@@ -57,6 +60,7 @@ export function ParentQuests() {
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span className="chip chip-gold num">{formatCents(q.rewardCents)}</span>
                     {questRepeat(q) !== 'none' && <span className="chip chip-primary">{repeatLabel(questRepeat(q))}</span>}
+                    {done && <span className="chip chip-success"><Icon name="check" />Done</span>}
                   </span>
                   <span className="t-small muted" style={{ fontSize: 13 }}>{statsLine(questStats(q.id, data.completions))}</span>
                 </Link>
@@ -65,7 +69,8 @@ export function ParentQuests() {
                 </Link>
                 <button
                   className="icon-btn"
-                  aria-label={`${q.active ? 'Archive' : 'Unarchive'} ${q.title}`}
+                  aria-label={`${q.active ? 'Archive' : done ? 'Reopen' : 'Unarchive'} ${q.title}`}
+                  title={q.active ? 'Archive' : done ? 'Reopen' : 'Unarchive'}
                   onClick={() => {
                     guard(actions.setQuestActive(q, !q.active));
                     toast(q.active ? `Archived “${q.title}”` : `“${q.title}” is back on the board`, {
@@ -76,7 +81,8 @@ export function ParentQuests() {
                   <Icon name={q.active ? 'archive' : 'unarchive'} />
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>
@@ -227,7 +233,7 @@ export function ParentQuestForm() {
       <header className="topbar" style={{ paddingBottom: 4 }}>
         <Link className="icon-btn" to={existing ? '/quests' : '/quests/new'} aria-label={existing ? 'Back to quests' : 'Back to chore picker'} style={{ marginLeft: -10 }}><Icon name="back" /></Link>
         <h1 className="t-h2" style={{ flex: 1 }}>{existing ? 'Edit quest' : 'New quest'}</h1>
-        {existing && <span className={`chip ${existing.active ? 'chip-success' : 'chip-neutral'}`}>{existing.active ? 'Active' : 'Archived'}</span>}
+        {existing && <span className={`chip ${existing.active ? 'chip-success' : 'chip-neutral'}`}>{existing.active ? 'Active' : isDoneQuest(existing, data.completions) ? 'Done' : 'Archived'}</span>}
       </header>
       <main className="content" style={{ gap: 14, paddingTop: 6 }}>
         {stats && (
@@ -301,7 +307,7 @@ export function ParentQuestForm() {
           {existing && (
             <button type="button" className="btn btn-secondary" style={{ flex: 'none' }} onClick={archive}>
               <Icon name={existing.active ? 'archive' : 'unarchive'} />
-              {existing.active ? 'Archive' : 'Unarchive'}
+              {existing.active ? 'Archive' : isDoneQuest(existing, data.completions) ? 'Reopen' : 'Unarchive'}
             </button>
           )}
           <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Save quest</button>

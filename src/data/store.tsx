@@ -38,6 +38,16 @@ export function useApp() {
 
 export function makeActions(b: Backend, me: Me) {
   const now = () => Date.now();
+  /** Review fields on completions, plus `active` on quests, in one atomic write. */
+  const reviewWrite = (cs: Completion[], patch: Record<string, unknown>, questIds: string[], active: boolean) => {
+    if (questIds.length === 0) {
+      return cs.length === 1 ? b.update('completions', cs[0].id, patch) : b.updateMany('completions', cs.map((c) => ({ id: c.id, patch })));
+    }
+    return b.writeMany([
+      ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch })),
+      ...questIds.map((id) => ({ coll: 'quests' as const, id, patch: { active } })),
+    ]);
+  };
   return {
     submitCompletion: (q: Quest) =>
       b.create('completions', {
@@ -51,28 +61,17 @@ export function makeActions(b: Backend, me: Me) {
       }),
     /**
      * Approve or reject. `closeQuestIds` are one-time quests to close in the same write
-     * (see questsClosedBy); unreview reopens them.
+     * (see questsClosedBy); unreview takes the ones to reopen (see questsReopenedBy).
+     * Without quests to change, these stay plain completion updates.
      */
     review: (c: Completion, status: 'approved' | 'rejected', closeQuestIds: string[] = []) =>
-      b.writeMany([
-        { coll: 'completions', id: c.id, patch: { status, reviewedBy: me.uid, reviewedAt: now() } },
-        ...closeQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: false } })),
-      ]),
+      reviewWrite([c], { status, reviewedBy: me.uid, reviewedAt: now() }, closeQuestIds, false),
     unreview: (c: Completion, reopenQuestIds: string[] = []) =>
-      b.writeMany([
-        { coll: 'completions', id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } },
-        ...reopenQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: true } })),
-      ]),
+      reviewWrite([c], { status: 'pending', reviewedBy: null, reviewedAt: null }, reopenQuestIds, true),
     approveAll: (cs: Completion[], closeQuestIds: string[] = []) =>
-      b.writeMany([
-        ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch: { status: 'approved', reviewedBy: me.uid, reviewedAt: now() } })),
-        ...closeQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: false } })),
-      ]),
+      reviewWrite(cs, { status: 'approved', reviewedBy: me.uid, reviewedAt: now() }, closeQuestIds, false),
     unreviewAll: (cs: Completion[], reopenQuestIds: string[] = []) =>
-      b.writeMany([
-        ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } })),
-        ...reopenQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: true } })),
-      ]),
+      reviewWrite(cs, { status: 'pending', reviewedBy: null, reviewedAt: null }, reopenQuestIds, true),
     redeem: (amountCents: number, note: string) =>
       b.create('redemptions', { kidUid: me.uid, amountCents, ...(note.trim() ? { note: note.trim() } : {}), createdAt: now() }),
     undoRedemption: (r: Redemption) => b.remove('redemptions', r.id),

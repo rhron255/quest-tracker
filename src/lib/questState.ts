@@ -6,10 +6,16 @@ export type QuestCardState = 'avail' | 'pending' | 'locked' | 'rejected';
 /**
  * How often a quest comes back. Quests saved before `repeat` existed fall back to
  * `oncePerDay`: true → daily, false → one-time.
+ *
+ * Saves keep oncePerDay === (repeat === 'daily'). When the two disagree, a client from
+ * before `repeat` (or a raw edit) changed oncePerDay alone, so oncePerDay wins.
  */
 export function questRepeat(q: { oncePerDay?: unknown; repeat?: unknown } | Record<string, unknown>): QuestRepeat {
-  if (q.repeat === 'none' || q.repeat === 'daily' || q.repeat === 'weekly') return q.repeat;
-  return q.oncePerDay ? 'daily' : 'none';
+  const daily = q.oncePerDay === true;
+  const r = q.repeat;
+  if (r !== 'none' && r !== 'daily' && r !== 'weekly') return daily ? 'daily' : 'none';
+  if (daily) return 'daily';
+  return r === 'daily' ? 'none' : r;
 }
 
 /**
@@ -21,6 +27,9 @@ export function questRepeat(q: { oncePerDay?: unknown; repeat?: unknown } | Reco
  *
  * One-time quests are closed (active: false) when approved, so they leave the board
  * instead of locking.
+ *
+ * Locks go by when the kid submitted, not when a parent approved: a weekly quest done
+ * on Saturday counts for that week even if it's approved on Sunday.
  */
 export function questStateFor(quest: Quest, kidUid: string, completions: Completion[], now = Date.now()): QuestCardState {
   const mine = completions.filter((c) => c.questId === quest.id && c.kidUid === kidUid);
@@ -34,10 +43,46 @@ export function questStateFor(quest: Quest, kidUid: string, completions: Complet
   return 'avail';
 }
 
-/** The ids of the one-time quests that approving these completions closes (still active ones only). */
-export function questsClosedBy(cs: Completion[], quests: Quest[]): string[] {
+/**
+ * The one-time quests to close in the same write as reviewing `cs`.
+ *
+ * One-time is per family: a quest closes once it has an approved completion and no
+ * completion of it is still waiting. So approving one kid's completion doesn't pull the
+ * quest from under another kid's pending one; the last review closes it (a rejection
+ * too, when an earlier completion was approved).
+ */
+export function questsClosedBy(cs: Completion[], status: 'approved' | 'rejected', quests: Quest[], completions: Completion[]): string[] {
+  const reviewed = new Set(cs.map((c) => c.id));
   const ids = new Set(cs.map((c) => c.questId));
-  return quests.filter((q) => ids.has(q.id) && q.active && questRepeat(q) === 'none').map((q) => q.id);
+  return quests
+    .filter((q) => ids.has(q.id) && q.active && questRepeat(q) === 'none')
+    .filter((q) => {
+      const others = completions.filter((c) => c.questId === q.id && !reviewed.has(c.id));
+      if (others.some((c) => c.status === 'pending')) return false;
+      return status === 'approved' || others.some((c) => c.status === 'approved');
+    })
+    .map((q) => q.id);
+}
+
+/**
+ * Which of the quests a review closed to reopen when it's undone (`cs` go back to
+ * pending). `reviewedAt` is when that review happened. Uses the data as it is at Undo
+ * time: a quest stays closed when it's already back on the board, or when another
+ * completion of it was approved since (that approval closed it again). Approvals from
+ * before the review are the quest's history and don't count.
+ */
+export function questsReopenedBy(cs: Completion[], closed: string[], reviewedAt: number, quests: Quest[], completions: Completion[]): string[] {
+  const undone = new Set(cs.map((c) => c.id));
+  return closed.filter((id) => {
+    const q = quests.find((x) => x.id === id);
+    if (!q || q.active) return false;
+    return !completions.some((c) => c.questId === id && c.status === 'approved' && !undone.has(c.id) && (c.reviewedAt ?? 0) >= reviewedAt);
+  });
+}
+
+/** A one-time quest that was closed by approval rather than archived by hand. */
+export function isDoneQuest(q: Quest, completions: Completion[]): boolean {
+  return !q.active && questRepeat(q) === 'none' && completions.some((c) => c.questId === q.id && c.status === 'approved');
 }
 
 /** Short label for a quest's repeat setting. */
