@@ -153,5 +153,10 @@ export function createFirebaseBackend(): Backend {
       for (const u of updates) batch.update(doc(db, c, u.id), u.patch as Record<string, never>);
       await batch.commit();
     },
+    async writeMany(writes) {
+      const batch = writeBatch(db);
+      for (const w of writes) batch.update(doc(db, w.coll, w.id), w.patch as Record<string, never>);
+      await batch.commit();
+    },
   };
 }

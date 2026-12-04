@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppState, Backend } from '../backend/types';
-import type { Completion, Me, Quest, QuestIcon, Redemption, Role, RoleDoc } from '../types';
+import type { Completion, Me, Quest, QuestIcon, QuestRepeat, Redemption, Role, RoleDoc } from '../types';
 
 interface Ctx {
   backend: Backend;
@@ -38,6 +38,16 @@ export function useApp() {
 
 export function makeActions(b: Backend, me: Me) {
   const now = () => Date.now();
+  /** Review fields on completions, plus `active` on quests, in one atomic write. */
+  const reviewWrite = (cs: Completion[], patch: Record<string, unknown>, questIds: string[], active: boolean) => {
+    if (questIds.length === 0) {
+      return cs.length === 1 ? b.update('completions', cs[0].id, patch) : b.updateMany('completions', cs.map((c) => ({ id: c.id, patch })));
+    }
+    return b.writeMany([
+      ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch })),
+      ...questIds.map((id) => ({ coll: 'quests' as const, id, patch: { active } })),
+    ]);
+  };
   return {
     submitCompletion: (q: Quest) =>
       b.create('completions', {
@@ -49,18 +59,28 @@ export function makeActions(b: Backend, me: Me) {
         status: 'pending',
         submittedAt: now(),
       }),
-    review: (c: Completion, status: 'approved' | 'rejected') =>
-      b.update('completions', c.id, { status, reviewedBy: me.uid, reviewedAt: now() }),
-    unreview: (c: Completion) => b.update('completions', c.id, { status: 'pending', reviewedBy: null, reviewedAt: null }),
-    approveAll: (cs: Completion[]) =>
-      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'approved', reviewedBy: me.uid, reviewedAt: now() } }))),
-    unreviewAll: (cs: Completion[]) =>
-      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } }))),
+    /**
+     * Approve or reject. `closeQuestIds` are one-time quests to close in the same write
+     * (see questsClosedBy); unreview takes the ones to reopen (see questsReopenedBy).
+     * Without quests to change, these stay plain completion updates.
+     */
+    review: (c: Completion, status: 'approved' | 'rejected', closeQuestIds: string[] = []) =>
+      reviewWrite([c], { status, reviewedBy: me.uid, reviewedAt: now() }, closeQuestIds, false),
+    unreview: (c: Completion, reopenQuestIds: string[] = []) =>
+      reviewWrite([c], { status: 'pending', reviewedBy: null, reviewedAt: null }, reopenQuestIds, true),
+    approveAll: (cs: Completion[], closeQuestIds: string[] = []) =>
+      reviewWrite(cs, { status: 'approved', reviewedBy: me.uid, reviewedAt: now() }, closeQuestIds, false),
+    unreviewAll: (cs: Completion[], reopenQuestIds: string[] = []) =>
+      reviewWrite(cs, { status: 'pending', reviewedBy: null, reviewedAt: null }, reopenQuestIds, true),
     redeem: (amountCents: number, note: string) =>
       b.create('redemptions', { kidUid: me.uid, amountCents, ...(note.trim() ? { note: note.trim() } : {}), createdAt: now() }),
     undoRedemption: (r: Redemption) => b.remove('redemptions', r.id),
-    saveQuest: (id: string | undefined, f: { title: string; description: string; icon: QuestIcon | 'flag'; rewardCents: number; oncePerDay: boolean; active: boolean }) => {
-      const fields: Record<string, unknown> = { title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents, oncePerDay: f.oncePerDay, active: f.active };
+    saveQuest: (id: string | undefined, f: { title: string; description: string; icon: QuestIcon | 'flag'; rewardCents: number; repeat: QuestRepeat; active: boolean }) => {
+      // oncePerDay mirrors repeat === 'daily' for the rules and for clients from before `repeat`
+      const fields: Record<string, unknown> = {
+        title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents,
+        repeat: f.repeat, oncePerDay: f.repeat === 'daily', active: f.active,
+      };
       if (f.icon !== 'flag') fields.icon = f.icon;
       return id ? b.update('quests', id, fields) : b.create('quests', { ...fields, createdBy: me.uid, createdAt: now() });
     },

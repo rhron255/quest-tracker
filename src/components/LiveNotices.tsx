@@ -22,7 +22,7 @@ export interface Notice {
 }
 
 const questChanged = (a: Data['quests'][number], b: Data['quests'][number]) =>
-  a.title !== b.title || a.rewardCents !== b.rewardCents || a.description !== b.description || a.oncePerDay !== b.oncePerDay || a.icon !== b.icon;
+  a.title !== b.title || a.rewardCents !== b.rewardCents || a.description !== b.description || a.oncePerDay !== b.oncePerDay || a.repeat !== b.repeat || a.icon !== b.icon;
 
 /** Pure diff of two snapshots, from the point of view of `me`. Exported for tests. */
 export function diffNotices(prev: Data, next: Data, me: Me, nameOf: (uid?: string | null) => string): Notice[] {
@@ -32,11 +32,19 @@ export function diffNotices(prev: Data, next: Data, me: Me, nameOf: (uid?: strin
   const prevReds = new Set(prev.redemptions.map((r) => r.id));
   const prevAdjs = new Set(prev.adjustments.map((a) => a.id));
 
+  // completions of a quest moved back to pending: an Undo of a review, which may also reopen the quest
+  const undone = new Set(
+    next.completions.filter((c) => c.status === 'pending' && prevComps.has(c.id) && prevComps.get(c.id)!.status !== 'pending').map((c) => c.questId),
+  );
+
   // quests: both kids and parents see these
   for (const q of next.quests) {
     if (!q.active) continue;
     const old = prevQuests.get(q.id);
-    if (!old || !old.active) out.push({ text: `New quest: ${q.title} · ${formatCents(q.rewardCents)}`, ids: [q.id] });
+    if (!old) out.push({ text: `New quest: ${q.title} · ${formatCents(q.rewardCents)}`, ids: [q.id] });
+    else if (!old.active) {
+      if (!undone.has(q.id)) out.push({ text: `Back on the board: ${q.title} · ${formatCents(q.rewardCents)}`, ids: [q.id] });
+    }
     else if (questChanged(old, q)) out.push({ text: `Quest updated: ${q.title} · ${formatCents(q.rewardCents)}`, ids: [q.id] });
   }
 

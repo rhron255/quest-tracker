@@ -14,7 +14,12 @@ const data = (over: Partial<Data> = {}): Data => ({ roles: [], quests: [], compl
 describe('diffNotices', () => {
   it('announces new and re-activated quests', () => {
     expect(diffNotices(data(), data({ quests: [quest()] }), kid, nameOf)).toEqual([{ text: 'New quest: Dishes · $1.00', ids: ['q1'] }]);
-    expect(diffNotices(data({ quests: [quest({ active: false })] }), data({ quests: [quest()] }), kid, nameOf)[0].text).toMatch(/^New quest/);
+    expect(diffNotices(data({ quests: [quest({ active: false })] }), data({ quests: [quest()] }), kid, nameOf)[0].text).toBe('Back on the board: Dishes · $1.00');
+  });
+  it('stays quiet about a quest reopened by undoing its approval', () => {
+    const before = data({ quests: [quest({ active: false })], completions: [comp({ status: 'approved' })] });
+    const after = data({ quests: [quest()], completions: [comp()] });
+    expect(diffNotices(before, after, kid, nameOf)).toEqual([]);
   });
   it('announces edited quests but not archived ones', () => {
     expect(diffNotices(data({ quests: [quest()] }), data({ quests: [quest({ rewardCents: 150 })] }), kid, nameOf)[0].text).toBe('Quest updated: Dishes · $1.50');

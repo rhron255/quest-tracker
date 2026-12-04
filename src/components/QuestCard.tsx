@@ -2,7 +2,7 @@ import { Icon } from './Icon';
 import { Coin } from './ui';
 import { useFresh } from './LiveNotices';
 import { formatCents } from '../lib/money';
-import { questIcon, type QuestCardState } from '../lib/questState';
+import { questIcon, questRepeat, type QuestCardState } from '../lib/questState';
 import type { Quest } from '../types';
 
 export function QuestCard({ quest, state, onDone }: { quest: Quest; state: QuestCardState; onDone: () => void }) {
@@ -18,7 +18,7 @@ export function QuestCard({ quest, state, onDone }: { quest: Quest; state: Quest
           <span className="chip chip-pending" style={{ alignSelf: 'flex-start', marginTop: 2 }}><Icon name="clock" />Waiting for approval</span>
         )}
         {state === 'locked' && (
-          <span className="chip chip-neutral" style={{ alignSelf: 'flex-start', marginTop: 2 }}><Icon name="lock" />Done for today · back tomorrow</span>
+          <span className="chip chip-neutral" style={{ alignSelf: 'flex-start', marginTop: 2 }}><Icon name="lock" />{questRepeat(quest) === 'weekly' ? 'Done for this week · back Sunday' : 'Done for today · back tomorrow'}</span>
         )}
         {state === 'rejected' && (
           <span className="chip chip-danger" style={{ alignSelf: 'flex-start', marginTop: 2 }}><Icon name="retry" />Not quite — try again!</span>

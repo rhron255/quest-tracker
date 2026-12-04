@@ -4,6 +4,13 @@ export function startOfDay(t: number): number {
   return d.getTime();
 }
 
+/** Sunday 00:00 local time of the week containing `now`. */
+export function startOfWeek(now = Date.now()): number {
+  const d = new Date(startOfDay(now));
+  d.setDate(d.getDate() - d.getDay());
+  return d.getTime();
+}
+
 export function isSameDay(a: number, b: number): boolean {
   return startOfDay(a) === startOfDay(b);
 }
