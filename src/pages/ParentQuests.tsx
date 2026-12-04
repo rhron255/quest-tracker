@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { EmptyState, OfflineBanner, SkeletonRows } from '../components/ui';
 import { dayLabel } from '../lib/dates';
 import { centsToInput, formatCents, parseDollars } from '../lib/money';
-import { activeQuestForTemplate, questIcon, QUEST_ICONS, QUEST_TEMPLATES } from '../lib/questState';
+import { activeQuestForTemplate, questIcon, questRepeat, QUEST_ICONS, QUEST_TEMPLATES, repeatLabel } from '../lib/questState';
 import { questStats, type QuestStats } from '../lib/stats';
 import type { QuestIcon } from '../types';
 
@@ -56,7 +56,7 @@ export function ParentQuests() {
                   <span className="t-h3" style={{ fontSize: 16 }}>{q.title}</span>
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span className="chip chip-gold num">{formatCents(q.rewardCents)}</span>
-                    {q.oncePerDay && <span className="chip chip-primary">Once a day</span>}
+                    {questRepeat(q) !== 'none' && <span className="chip chip-primary">{repeatLabel(questRepeat(q))}</span>}
                   </span>
                   <span className="t-small muted" style={{ fontSize: 13 }}>{statsLine(questStats(q.id, data.completions))}</span>
                 </Link>
@@ -176,7 +176,8 @@ export function ParentQuestForm() {
   const { data, loaded, kids, actions } = useApp();
   const { toast, guard } = useFeedback();
   const existing = id ? data.quests.find((q) => q.id === id) : undefined;
-  const template = !id ? QUEST_TEMPLATES[Number(params.get('template'))] : undefined;
+  const templateParam = params.get('template'); // Number(null) would be 0, the first template
+  const template = !id && templateParam !== null ? QUEST_TEMPLATES[Number(templateParam)] : undefined;
   // "Add this chore again" from an existing quest: /quests/new/blank?copy=<questId>
   const source = !id ? data.quests.find((q) => q.id === params.get('copy')) : undefined;
   const base = existing ?? source;
@@ -185,7 +186,9 @@ export function ParentQuestForm() {
   const [desc, setDesc] = useState(base?.description ?? '');
   const [icon, setIcon] = useState<QuestIcon | 'flag'>(base ? questIcon(base) : template?.icon ?? 'flag');
   const [reward, setReward] = useState(base ? centsToInput(base.rewardCents) : template ? centsToInput(template.rewardCents) : '');
-  const [once, setOnce] = useState(base?.oncePerDay ?? false);
+  // one-time unless "Repeatable" is ticked; the period is remembered while it's unticked
+  const [repeatable, setRepeatable] = useState(base ? questRepeat(base) !== 'none' : false);
+  const [period, setPeriod] = useState<'daily' | 'weekly'>(base && questRepeat(base) === 'weekly' ? 'weekly' : 'daily');
   const [tried, setTried] = useState(false);
 
   if (id && !existing) {
@@ -207,7 +210,7 @@ export function ParentQuestForm() {
     e.preventDefault();
     setTried(true);
     if (!title.trim() || !cents || cents <= 0) return;
-    guard(actions.saveQuest(existing?.id, { title, description: desc, icon, rewardCents: cents, oncePerDay: once, active: existing?.active ?? true }));
+    guard(actions.saveQuest(existing?.id, { title, description: desc, icon, rewardCents: cents, repeat: repeatable ? period : 'none', active: existing?.active ?? true }));
     toast(existing ? 'Quest saved' : `“${title.trim()}” is on the board`);
     nav('/quests');
   };
@@ -270,12 +273,29 @@ export function ParentQuestForm() {
           </div>
           {rewardErr && <p className="help error" role="alert">Enter a reward like 0.50.</p>}
         </div>
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', boxShadow: 'none' }}>
-          <div style={{ flex: 1 }}>
-            <p className="t-h3" id="once-label">Once per day</p>
-            <p className="help">Locked after {kidName} does it, until tomorrow.</p>
-          </div>
-          <button type="button" className={`switch ${once ? 'on' : ''}`} role="switch" aria-checked={once} aria-labelledby="once-label" onClick={() => setOnce(!once)} />
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 16px', boxShadow: 'none' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+            <input type="checkbox" className="check" checked={repeatable} onChange={(e) => setRepeatable(e.target.checked)} aria-describedby="repeat-help" />
+            <span style={{ flex: 1 }}>
+              <span className="t-h3" style={{ display: 'block' }}>Repeatable</span>
+              <span className="help" id="repeat-help" style={{ display: 'block' }}>
+                {!repeatable
+                  ? `One time: it leaves the board once a parent approves it.`
+                  : period === 'daily'
+                    ? `Comes back every day. Locked after ${kidName} does it, until tomorrow.`
+                    : `Comes back every week. Locked after ${kidName} does it, until Sunday.`}
+              </span>
+            </span>
+          </label>
+          {repeatable && (
+            <div className="seg" role="radiogroup" aria-label="Repeats">
+              {(['daily', 'weekly'] as const).map((p) => (
+                <button type="button" key={p} role="radio" aria-checked={period === p} className={period === p ? 'on' : ''} onClick={() => setPeriod(p)}>
+                  {p === 'daily' ? 'Daily' : 'Weekly'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
           {existing && (

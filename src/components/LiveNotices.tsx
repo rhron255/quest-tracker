@@ -22,7 +22,7 @@ export interface Notice {
 }
 
 const questChanged = (a: Data['quests'][number], b: Data['quests'][number]) =>
-  a.title !== b.title || a.rewardCents !== b.rewardCents || a.description !== b.description || a.oncePerDay !== b.oncePerDay || a.icon !== b.icon;
+  a.title !== b.title || a.rewardCents !== b.rewardCents || a.description !== b.description || a.oncePerDay !== b.oncePerDay || a.repeat !== b.repeat || a.icon !== b.icon;
 
 /** Pure diff of two snapshots, from the point of view of `me`. Exported for tests. */
 export function diffNotices(prev: Data, next: Data, me: Me, nameOf: (uid?: string | null) => string): Notice[] {

@@ -48,6 +48,7 @@ npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project questtrack
 - Timestamps are epoch milliseconds (numbers), not Firestore Timestamps.
 - `roles/{email}` is keyed by lower-case email, and its role is `admin` / `parent` / `kid`. The app writes the user's `uid` onto it at first sign-in.
 - `quests.icon` is optional; old quests without it render the flag icon.
+- `quests.repeat` (`none` / `daily` / `weekly`) is optional; read it with `questRepeat()`, which falls back to `oncePerDay`. One-time quests close (`active: false`) in the same batch as their approval.
 - `firestore.rules` is the security boundary; the Firebase web config is public by design.
 - Every allow/deny in the rules has a case in `tests/rules.test.ts`.
 

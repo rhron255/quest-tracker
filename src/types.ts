@@ -12,6 +12,9 @@ export interface RoleDoc {
 
 export type QuestIcon = 'dish' | 'shirt' | 'desk' | 'bed' | 'plant' | 'trash' | 'book' | 'paw';
 
+/** none = one-time (closes when approved); daily / weekly = comes back the next day / week. */
+export type QuestRepeat = 'none' | 'daily' | 'weekly';
+
 export interface Quest {
   id: string;
   title: string;
@@ -19,6 +22,11 @@ export interface Quest {
   /** Missing on quests created before icons existed; shown as the flag icon. */
   icon?: QuestIcon;
   rewardCents: number;
+  /**
+   * Missing on quests saved before repeat existed: read it with questRepeat(),
+   * which falls back to oncePerDay. New saves keep oncePerDay === (repeat === 'daily').
+   */
+  repeat?: QuestRepeat;
   oncePerDay: boolean;
   active: boolean;
   createdBy: string;

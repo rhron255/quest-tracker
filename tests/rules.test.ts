@@ -75,6 +75,17 @@ describe('kid', () => {
     await assertFails(addDoc(collection(as('sam'), 'completions'), completion({ kidUid: 'u_sib' })));
     await assertFails(addDoc(collection(as('sam'), 'completions'), completion({ questId: 'q_old', rewardCents: 50 })));
   });
+  it('cannot approve a completion and close its quest in a batch', async () => {
+    const db = as('sam');
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'completions/c1'), { status: 'approved', reviewedBy: 'u_sam', reviewedAt: 3 });
+    batch.update(doc(db, 'quests/q_dishes'), { active: false });
+    await assertFails(batch.commit());
+  });
+  it('cannot submit a completion for a quest closed by approval', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'quests/q_dishes'), { active: false, repeat: 'none' }));
+    await assertFails(addDoc(collection(as('sam'), 'completions'), completion()));
+  });
   it('cannot approve or edit completions', async () => {
     await assertFails(updateDoc(doc(as('sam'), 'completions/c1'), { status: 'approved' }));
     await assertFails(deleteDoc(doc(as('sam'), 'completions/c1')));
@@ -120,6 +131,27 @@ describe('parent', () => {
     // existing quests without an icon can still be edited
     await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { rewardCents: 125 }));
     await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { icon: 'dish' }));
+  });
+  it('validates the optional quest repeat', async () => {
+    const base = { title: 'Mow', rewardCents: 300, oncePerDay: false, active: true, createdBy: 'u_mom', createdAt: 1 };
+    await assertSucceeds(addDoc(collection(as('mom'), 'quests'), { ...base, repeat: 'weekly' }));
+    await assertSucceeds(addDoc(collection(as('mom'), 'quests'), { ...base, repeat: 'none' }));
+    await assertSucceeds(addDoc(collection(as('mom'), 'quests'), { ...base, repeat: 'daily', oncePerDay: true }));
+    await assertFails(addDoc(collection(as('mom'), 'quests'), { ...base, repeat: 'monthly' }));
+    await assertFails(addDoc(collection(as('mom'), 'quests'), { ...base, repeat: true }));
+    // existing quests without repeat can be given one
+    await assertSucceeds(updateDoc(doc(as('mom'), 'quests/q_dishes'), { repeat: 'weekly' }));
+  });
+  it('approves a one-time quest and closes it in one batch, and can undo both', async () => {
+    const db = as('mom');
+    const approve = writeBatch(db);
+    approve.update(doc(db, 'completions/c1'), { status: 'approved', reviewedBy: 'u_mom', reviewedAt: 3 });
+    approve.update(doc(db, 'quests/q_dishes'), { active: false });
+    await assertSucceeds(approve.commit());
+    const undo = writeBatch(db);
+    undo.update(doc(db, 'completions/c1'), { status: 'pending', reviewedBy: null, reviewedAt: null });
+    undo.update(doc(db, 'quests/q_dishes'), { active: true });
+    await assertSucceeds(undo.commit());
   });
   it('approves several completions in one batch', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'completions/c2'), completion({ questTitle: 'Again' })));

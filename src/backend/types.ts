@@ -35,6 +35,8 @@ export interface Backend {
   remove(coll: CollectionName, id: string): Promise<void>;
   /** Several updates in one atomic write. */
   updateMany(coll: CollectionName, updates: { id: string; patch: Record<string, unknown> }[]): Promise<void>;
+  /** Several updates, across collections, in one atomic write. */
+  writeMany(writes: { coll: CollectionName; id: string; patch: Record<string, unknown> }[]): Promise<void>;
   /** Demo only */
   personas?(): DemoPersona[];
   reset?(): void;

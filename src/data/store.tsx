@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppState, Backend } from '../backend/types';
-import type { Completion, Me, Quest, QuestIcon, Redemption, Role, RoleDoc } from '../types';
+import type { Completion, Me, Quest, QuestIcon, QuestRepeat, Redemption, Role, RoleDoc } from '../types';
 
 interface Ctx {
   backend: Backend;
@@ -49,18 +49,39 @@ export function makeActions(b: Backend, me: Me) {
         status: 'pending',
         submittedAt: now(),
       }),
-    review: (c: Completion, status: 'approved' | 'rejected') =>
-      b.update('completions', c.id, { status, reviewedBy: me.uid, reviewedAt: now() }),
-    unreview: (c: Completion) => b.update('completions', c.id, { status: 'pending', reviewedBy: null, reviewedAt: null }),
-    approveAll: (cs: Completion[]) =>
-      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'approved', reviewedBy: me.uid, reviewedAt: now() } }))),
-    unreviewAll: (cs: Completion[]) =>
-      b.updateMany('completions', cs.map((c) => ({ id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } }))),
+    /**
+     * Approve or reject. `closeQuestIds` are one-time quests to close in the same write
+     * (see questsClosedBy); unreview reopens them.
+     */
+    review: (c: Completion, status: 'approved' | 'rejected', closeQuestIds: string[] = []) =>
+      b.writeMany([
+        { coll: 'completions', id: c.id, patch: { status, reviewedBy: me.uid, reviewedAt: now() } },
+        ...closeQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: false } })),
+      ]),
+    unreview: (c: Completion, reopenQuestIds: string[] = []) =>
+      b.writeMany([
+        { coll: 'completions', id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } },
+        ...reopenQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: true } })),
+      ]),
+    approveAll: (cs: Completion[], closeQuestIds: string[] = []) =>
+      b.writeMany([
+        ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch: { status: 'approved', reviewedBy: me.uid, reviewedAt: now() } })),
+        ...closeQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: false } })),
+      ]),
+    unreviewAll: (cs: Completion[], reopenQuestIds: string[] = []) =>
+      b.writeMany([
+        ...cs.map((c) => ({ coll: 'completions' as const, id: c.id, patch: { status: 'pending', reviewedBy: null, reviewedAt: null } })),
+        ...reopenQuestIds.map((id) => ({ coll: 'quests' as const, id, patch: { active: true } })),
+      ]),
     redeem: (amountCents: number, note: string) =>
       b.create('redemptions', { kidUid: me.uid, amountCents, ...(note.trim() ? { note: note.trim() } : {}), createdAt: now() }),
     undoRedemption: (r: Redemption) => b.remove('redemptions', r.id),
-    saveQuest: (id: string | undefined, f: { title: string; description: string; icon: QuestIcon | 'flag'; rewardCents: number; oncePerDay: boolean; active: boolean }) => {
-      const fields: Record<string, unknown> = { title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents, oncePerDay: f.oncePerDay, active: f.active };
+    saveQuest: (id: string | undefined, f: { title: string; description: string; icon: QuestIcon | 'flag'; rewardCents: number; repeat: QuestRepeat; active: boolean }) => {
+      // oncePerDay mirrors repeat === 'daily' for the rules and for clients from before `repeat`
+      const fields: Record<string, unknown> = {
+        title: f.title.trim(), description: f.description.trim(), rewardCents: f.rewardCents,
+        repeat: f.repeat, oncePerDay: f.repeat === 'daily', active: f.active,
+      };
       if (f.icon !== 'flag') fields.icon = f.icon;
       return id ? b.update('quests', id, fields) : b.create('quests', { ...fields, createdBy: me.uid, createdAt: now() });
     },

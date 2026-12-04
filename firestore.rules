@@ -46,6 +46,8 @@ service cloud.firestore {
         return d().title is string && d().title.size() > 0
           && isPositiveCents(d().rewardCents)
           && d().oncePerDay is bool && d().active is bool
+          // optional: quests saved before repeat existed have none (oncePerDay decides)
+          && (!('repeat' in d()) || d().repeat in ['none', 'daily', 'weekly'])
           // optional: quests created before icons existed have none
           && (!('icon' in d()) || d().icon in ['dish', 'shirt', 'desk', 'bed', 'plant', 'trash', 'book', 'paw']);
       }

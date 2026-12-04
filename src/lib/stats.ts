@@ -1,6 +1,8 @@
 import type { Completion } from '../types';
 import type { Records } from './balance';
-import { startOfDay } from './dates';
+import { startOfDay, startOfWeek } from './dates';
+
+export { startOfWeek };
 
 export interface QuestStats {
   approvedCount: number;
@@ -27,13 +29,6 @@ export function questStats(questId: string, completions: Completion[]): QuestSta
     }
   }
   return { approvedCount, paidCents, rejectedCount, lastDoneAt };
-}
-
-/** Sunday 00:00 local time of the week containing `now`. */
-export function startOfWeek(now = Date.now()): number {
-  const d = new Date(startOfDay(now));
-  d.setDate(d.getDate() - d.getDay());
-  return d.getTime();
 }
 
 export interface WeekStats {

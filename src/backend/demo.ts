@@ -14,8 +14,8 @@ export function seedData(now = Date.now()): Data {
     d.setHours(h, m, 0, 0);
     return Math.min(d.getTime(), now - 5 * min);
   };
-  const q = (id: string, title: string, icon: string, description: string, rewardCents: number, oncePerDay: boolean, active = true) => ({
-    id, title, ...(icon ? { icon } : {}), description, rewardCents, oncePerDay, active, createdBy: 'u_mom', createdAt: now - 20 * day,
+  const q = (id: string, title: string, icon: string, description: string, rewardCents: number, repeat: 'none' | 'daily' | 'weekly', active = true) => ({
+    id, title, ...(icon ? { icon } : {}), description, rewardCents, repeat, oncePerDay: repeat === 'daily', active, createdBy: 'u_mom', createdAt: now - 20 * day,
   });
   const c = (id: string, questId: string, questTitle: string, rewardCents: number, status: 'pending' | 'approved' | 'rejected', submittedAt: number, reviewer?: string) => ({
     id, questId, questTitle, rewardCents, kidUid: 'u_sam', kidName: 'Sam', status, submittedAt,
@@ -29,13 +29,13 @@ export function seedData(now = Date.now()): Data {
       { id: 'sam@example.com', role: 'kid', name: 'Sam', uid: 'u_sam' },
     ],
     quests: [
-      q('q_dishes', 'Do the dishes', 'dish', 'Plates and cups into the dishwasher', 100, false),
-      q('q_laundry', 'Help with laundry', 'shirt', 'Fold and put away your clothes', 75, false),
-      q('q_bed', 'Make your bed', 'bed', 'Sheets straight, pillow on top', 25, true),
-      q('q_desk', 'Tidy your desk', 'desk', 'Books stacked, nothing on the floor', 50, true),
-      q('q_plants', 'Water the plants', 'plant', 'Living room and kitchen', 50, false),
-      q('q_trash', 'Take out the trash', 'trash', 'Tuesday and Friday nights', 50, false, false),
-      q('q_car', 'Wash the car', '', 'With Dad, on the weekend', 200, false, false),
+      q('q_dishes', 'Do the dishes', 'dish', 'Plates and cups into the dishwasher', 100, 'none'),
+      q('q_laundry', 'Help with laundry', 'shirt', 'Fold and put away your clothes', 75, 'weekly'),
+      q('q_bed', 'Make your bed', 'bed', 'Sheets straight, pillow on top', 25, 'daily'),
+      q('q_desk', 'Tidy your desk', 'desk', 'Books stacked, nothing on the floor', 50, 'daily'),
+      q('q_plants', 'Water the plants', 'plant', 'Living room and kitchen', 50, 'none'),
+      q('q_trash', 'Take out the trash', 'trash', 'Tuesday and Friday nights', 50, 'weekly', false),
+      q('q_car', 'Wash the car', '', 'With Dad, on the weekend', 200, 'none', false),
     ],
     completions: [
       c('c_8f2a', 'q_dishes', 'Do the dishes', 100, 'pending', now - 2 * min),
@@ -160,6 +160,10 @@ export function createDemoBackend(): Backend {
     async updateMany(c, updates) {
       const byId = new Map(updates.map((u) => [u.id, u.patch]));
       replace(c, coll(c).map((x) => (byId.has(x.id) ? { ...x, ...byId.get(x.id) } : x)));
+      emit();
+    },
+    async writeMany(writes) {
+      for (const w of writes) replace(w.coll, coll(w.coll).map((x) => (x.id === w.id ? { ...x, ...w.patch } : x)));
       emit();
     },
     personas(): DemoPersona[] {

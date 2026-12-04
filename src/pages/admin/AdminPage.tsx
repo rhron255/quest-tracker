@@ -4,7 +4,7 @@ import { useApp } from '../../data/store';
 import { useFeedback } from '../../components/feedback';
 import { Icon } from '../../components/Icon';
 import { OfflineBanner } from '../../components/ui';
-import { questIcon, QUEST_ICONS } from '../../lib/questState';
+import { questIcon, questRepeat, QUEST_ICONS } from '../../lib/questState';
 import { breakdownFor, findIssues } from '../../lib/balance';
 import { stamp } from '../../lib/dates';
 import { centsToInput, formatCents, formatSigned, parseDollars } from '../../lib/money';
@@ -68,7 +68,8 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
           edit: { options: [NO_ICON, ...QUEST_ICONS] },
         },
         { key: 'rewardCents', label: 'Reward', render: (r) => money(r.rewardCents), edit: 'money' },
-        { key: 'oncePerDay', label: 'Once/day', render: (r) => yesNo(r.oncePerDay), edit: 'bool' },
+        // shown and edited through questRepeat(); saving also keeps oncePerDay in step
+        { key: 'repeat', label: 'Repeat', render: (r) => questRepeat(r), edit: { options: ['none', 'daily', 'weekly'] } },
         { key: 'active', label: 'Active', render: (r) => yesNo(r.active), edit: 'bool' },
         { key: 'createdAt', label: 'Created', render: (r) => time(r.createdAt) },
       ],
@@ -127,6 +128,7 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
           ? typeof v === 'number' ? centsToInput(v) : ''
           : c.edit === 'bool' ? (v ? 'yes' : 'no')
           : c.key === 'icon' && typeof v !== 'string' ? NO_ICON
+          : c.key === 'repeat' ? questRepeat(r)
           : String(v ?? '');
     }
     setEditing({ id: r.id, values });
@@ -149,6 +151,7 @@ export function AdminPage({ desktop }: { desktop: boolean }) {
       else if (v === NO_ICON) continue; // removing a field: use Raw JSON
       else patch[c.key] = v;
     }
+    if (tab === 'quests' && typeof patch.repeat === 'string') patch.oncePerDay = patch.repeat === 'daily';
     guard(backend.update(tab, editing.id, patch));
     toast(`Saved ${editing.id}`);
     setEditing(null);
