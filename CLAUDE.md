@@ -13,12 +13,14 @@ npx vitest run src/lib/stats.test.ts # one test file
 npx vitest run -t "questStateFor"    # tests matching a name
 npm run test:rules                   # firestore.rules tests against the Firestore emulator (needs Java)
 npm run build                        # tsc -b && vite build -> dist/
+npm run smoke                        # browser smoke test of dist/ in demo mode (build first); screenshots in .smoke/
 npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project questtracker-75712
 ```
 
 - On Windows the emulator's Java process can outlive `test:rules` and keep port 8080. Before re-running, stop the `java.exe` whose command line contains `cloud-firestore-emulator`.
 - Guardrails live in `.claude/settings.json` and `.claude/hooks/`:
-  - Before a push, a hook runs `npm test` and `npm run build`, plus `npm run test:rules` when `firestore.rules` changed. A failure blocks the push.
+  - Before a push, a hook runs `npm test`, `npm run build` and `npm run smoke`, plus `npm run test:rules` when `firestore.rules` changed. A failure blocks the push.
+  - `npm run smoke` (`scripts/smoke.mjs`) opens every page as the kid, a parent and the admin in light and dark mode. It fails on page or console errors and also runs the approve / Undo / weekly-quest flow. When Playwright's Chromium isn't installed it skips with a note and doesn't block; install it once with `npx playwright install chromium`. Playwright is pinned to the version of the browser preinstalled in cloud sessions.
   - Force pushes are denied; Firebase deploys need approval; editing `src/styles/quest.css` asks first.
   - Hooks react to command *text*, so don't put push or deploy commands inside test commands. Feed hook tests from payload files.
 - Pushing to `main` deploys to Pages through `.github/workflows/deploy.yml`, which runs `npm test`, `npm run test:rules` (with Java) and `npm run build`. When a change touches both `firestore.rules` and the app, deploy the rules first, and keep them valid for both the old and the new client.

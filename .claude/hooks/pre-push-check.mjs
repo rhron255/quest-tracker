@@ -1,6 +1,8 @@
-// PreToolUse hook (Bash): before any `git push`, run the checks CI runs, and the
-// Firestore rules tests when firestore.rules differs from origin/main. A push to main
-// deploys to production, so a failing check blocks the push.
+// PreToolUse hook (Bash): before any `git push`, run the checks CI runs, the browser
+// smoke test (scripts/smoke.mjs) on the fresh build, and the Firestore rules tests when
+// firestore.rules differs from origin/main. A push to main deploys to production, so a
+// failing check blocks the push. A smoke test that can't run (no Playwright/Chromium)
+// doesn't block; the push goes on with a note saying it was skipped.
 import { execSync } from 'node:child_process';
 
 const input = JSON.parse(await new Promise((resolve) => {
@@ -33,6 +35,15 @@ function check(label, cmd) {
 check('unit tests', 'npm test');
 check('typecheck + build', 'npm run build');
 
+const notes = [];
+try {
+  run('node scripts/smoke.mjs');
+} catch (e) {
+  const out = tail((e.stdout ?? '') + (e.stderr ?? ''));
+  if (e.status === 2) notes.push(`The browser smoke test was skipped: ${out}`);
+  else deny(`Push blocked: the browser smoke test (\`npm run smoke\`) failed. It runs the built app in demo mode; screenshots are in .smoke/.\n\n${out}`);
+}
+
 let rulesChanged = false;
 try {
   run('git fetch --quiet origin main');
@@ -45,12 +56,11 @@ try {
 
 if (rulesChanged) {
   check('Firestore rules tests', 'npm run test:rules');
-  process.stdout.write(JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      additionalContext:
-        'firestore.rules differs from origin/main and its tests pass. Deploy the rules (npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project questtracker-75712) before or together with this push, and make sure they still accept what the currently deployed app writes.',
-    },
-  }));
+  notes.push(
+    'firestore.rules differs from origin/main and its tests pass. Deploy the rules (npx -y firebase-tools@13.29.1 deploy --only firestore:rules --project questtracker-75712) before or together with this push, and make sure they still accept what the currently deployed app writes.',
+  );
+}
+if (notes.length) {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: notes.join('\n\n') } }));
 }
 process.exit(0);

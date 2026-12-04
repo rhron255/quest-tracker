@@ -7,3 +7,4 @@ ui-debug.log
 .env.local
 .playwright-mcp
 tsconfig.tsbuildinfo
+.smoke
