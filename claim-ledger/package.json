@@ -1,0 +1,26 @@
+{
+  "name": "claim-ledger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A human-editable ledger of an agent's assumptions, facts and claims, for Claude Code.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "bin": {
+    "ledger": "plugin/bin/ledger"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test 'test/**/*.test.ts'",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  }
+}

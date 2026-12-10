@@ -1,0 +1,8 @@
+{
+  "name": "claim-ledger",
+  "version": "0.1.0",
+  "description": "A structured, human-editable ledger of the agent's assumptions, facts and claims. Mark an entry false in the side view and the correction reaches the agent before its next step.",
+  "author": { "name": "Claim Ledger" },
+  "keywords": ["assumptions", "facts", "human-in-the-loop", "mcp", "hooks"],
+  "license": "MIT"
+}

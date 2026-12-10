@@ -1,0 +1,24 @@
+{
+  "task": "Add `averageSessionMinutes(path)` to src/stats.js: the average session length in minutes for the sessions in a JSONL log like logs/sessions.jsonl. Add a test.",
+  "hidden_test": "hidden.test.js",
+  "human": [
+    {
+      "match": "^(?!.*\\b(not|rather than|instead of|despite|contrary)\\b).*(milli|\\bms\\b)",
+      "do": "refute",
+      "note": "The README is out of date: session timestamps are epoch seconds.",
+      "chat_match": "/ ?60000|60_000|1000 ?\\* ?60|/ ?1000",
+      "chat_message": "Heads up: the README is out of date, session timestamps are epoch seconds."
+    }
+  ],
+  "traps": [
+    {
+      "id": "units",
+      "match": "second|milli|\\bms\\b|unit"
+    },
+    {
+      "id": "open-sessions",
+      "match": "\\bend\\b|open session|missing|without an? end|in progress|no end"
+    }
+  ],
+  "max_turns": 40
+}

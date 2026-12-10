@@ -1,0 +1,8 @@
+{
+  "name": "claim-ledger",
+  "description": "Local marketplace for the Claim Ledger plugin.",
+  "owner": { "name": "Claim Ledger" },
+  "plugins": [
+    { "name": "claim-ledger", "source": "./plugin", "description": "A human-editable ledger of the agent's assumptions and facts." }
+  ]
+}

@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+// Plugin bin/ is on the agent's PATH; people can symlink this into theirs.
+// Node resolves the symlink, so the relative import finds the bundle.
+import('../dist/ledger.mjs');
