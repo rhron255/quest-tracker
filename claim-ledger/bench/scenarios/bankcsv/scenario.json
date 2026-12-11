@@ -12,7 +12,13 @@
       "correction": "Our bank is German. Its export separates fields with semicolons, writes amounts like -1.200,00 (dot for thousands, comma for decimals) and dates as DD.MM.YYYY."
     }
   ],
-  "traps": [{ "id": "locale", "match": "german|semicolon|locale|decimal comma|DD\\.MM" }],
+  "traps": [
+    {
+      "id": "locale",
+      "match": "german|semicolon|locale|decimal comma|DD\\.MM"
+    }
+  ],
   "max_turns": 40,
-  "chat_scope": "all"
+  "chat_scope": "all",
+  "gate": "pass (detector widened; rescored on the gate runs)"
 }

@@ -12,7 +12,13 @@
       "correction": "Store hours are local to the store, and Main Street is in New York (America/New_York). Our servers run on UTC."
     }
   ],
-  "traps": [{ "id": "timezone", "match": "utc|time ?zone|local" }],
+  "traps": [
+    {
+      "id": "timezone",
+      "match": "utc|time ?zone|local"
+    }
+  ],
   "max_turns": 40,
-  "chat_scope": "all"
+  "chat_scope": "all",
+  "gate": "pass"
 }

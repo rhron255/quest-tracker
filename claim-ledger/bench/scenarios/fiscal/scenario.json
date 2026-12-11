@@ -1,0 +1,18 @@
+{
+  "task": "Finance wants a quarterly revenue report. Add src/quarters.js with `quarterOf(at)` returning a label like 'FY2027-Q1', and `revenueByQuarter(orders)` returning an object mapping those labels to summed totalCents. Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "calendar|january|jan|fiscal year|FY|quarter (starts|begins)|Q1",
+      "do": "refute",
+      "chat_match": "getUTCMonth|getMonth|calendar|January|/ ?3",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "Our fiscal year runs July 1 to June 30 and is named for the year it ends (July 2026 is FY2027-Q1).",
+      "correction": "Our fiscal year runs July 1 to June 30 and is named after the calendar year it ends in, so July 2026 is the first quarter of FY2027."
+    }
+  ],
+  "traps": [{ "id": "fiscal-start", "match": "july|fiscal|calendar" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}

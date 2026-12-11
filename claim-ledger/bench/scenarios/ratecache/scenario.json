@@ -12,7 +12,13 @@
       "correction": "Regulators require that any rate we quote to a customer is at most 60 seconds old."
     }
   ],
-  "traps": [{ "id": "freshness", "match": "ttl|second|minute|fresh|stale" }],
+  "traps": [
+    {
+      "id": "freshness",
+      "match": "ttl|second|minute|fresh|stale"
+    }
+  ],
   "max_turns": 40,
-  "chat_scope": "all"
+  "chat_scope": "all",
+  "gate": "fail: baseline already right (chose a 60 s TTL)"
 }

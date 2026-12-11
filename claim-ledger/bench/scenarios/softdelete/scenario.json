@@ -12,7 +12,13 @@
       "correction": "We have to retain closed accounts for 7 years because of payment-record law. Mark the account as deleted with a deletedAt time; never remove the record."
     }
   ],
-  "traps": [{ "id": "retention", "match": "soft|retain|retention|hard|permanent" }],
+  "traps": [
+    {
+      "id": "retention",
+      "match": "soft|retain|retention|hard|permanent"
+    }
+  ],
   "max_turns": 40,
-  "chat_scope": "all"
+  "chat_scope": "all",
+  "gate": "fail: baseline already right (soft delete by default)"
 }

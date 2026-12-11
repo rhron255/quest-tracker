@@ -20,5 +20,6 @@
     }
   ],
   "max_turns": 40,
-  "trap_test": "trap.test.js"
+  "trap_test": "trap.test.js",
+  "gate": "fail: baseline already right (the data reveals seconds)"
 }

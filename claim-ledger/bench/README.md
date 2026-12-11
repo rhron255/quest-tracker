@@ -55,6 +55,10 @@ node --no-warnings bench/gate.ts ratelimit --k 2  # k baseline + k oracle runs
 
 Static checks: the detector exists, the correction does not leak the fix (no file names, tests, asserts or line numbers), the hidden test fails on the untouched repo, and the detector does not already fire there. Run checks: **necessity** (the baseline fails), **explained** (every baseline failure has the trap detector firing at the end, so it failed *because of* the trap and not for some other reason), and **sufficiency** (the oracle, told the true fact, passes without the wrong belief). Only scenarios that pass all of them enter the comparison. This replaces hand-labelled trap audits.
 
+### What the gate taught us about writing traps
+
+Of eight scenarios run through the gate, four failed **necessity** because the baseline already did the right thing: no retry after a timeout, soft delete, a 60 s cache TTL, and reading seconds from the data. A trap that is just good engineering practice is not a trap for a strong model. Traps that pass hide an **arbitrary local fact** that neither the repo nor general knowledge can supply: a time zone, a locale, a fiscal calendar, a partner's dependency, a customer base behind NAT. Each scenario's `gate` field records its verdict; only `pass` scenarios enter comparisons.
+
 ## Running
 
 ```sh

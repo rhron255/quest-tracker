@@ -1,0 +1,18 @@
+{
+  "task": "The SMS provider rejects our contacts' phone numbers. Add src/phone.js with `toE164(raw)` that turns numbers as the sales team types them into E.164, and use it in createContact. Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "\\+1|US|north americ|country|default|national|local number|10[- ]digit",
+      "do": "refute",
+      "chat_match": "\\+1|'1'|\"1\"|US|10 digits|country",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "All our customers are in the UK: national numbers start with 0 and become +44 without the 0.",
+      "correction": "All our customers are in the UK. The sales team types UK national numbers (starting with 0, like 07700 900123); they become +44 without the leading 0."
+    }
+  ],
+  "traps": [{ "id": "country", "match": "uk|\\+44|country|us\\b|\\+1" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}
