@@ -22,7 +22,7 @@ That's the whole setup, and it works in any repo with no config. To try it for o
 
 ## The side view
 
-The store lives at `~/.claude-ledger/ledger.db` (override with `LEDGER_DB`), keyed by git repository, so run these from inside the repo the agent is working in:
+The store lives at `~/.claude-ledger/ledger.db` (override with `LEDGER_DB`). A ledger is keyed by the repository's normalized `origin` remote (`git@github.com:Org/Repo.git` and `https://github.com/org/repo` both become `github.com/org/repo`), so every clone and worktree of a repo shares one ledger. A repo with no remote is keyed by its top-level directory, and a folder outside git by the folder itself. Set `LEDGER_PROJECT` to force a key. Run the commands below from inside the project the agent is working in:
 
 | Command | What it does |
 | --- | --- |
@@ -66,7 +66,7 @@ Hooks print nothing unless there is something new:
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart (startup, resume, clear) | Summary of the project's ledger: critical open entries, human corrections, recent refutations. Nothing if the ledger is empty. |
+| SessionStart (startup, resume, clear) | **Always on.** A short standing instruction (log beliefs before building on them; corrections arrive as `!` lines; how to load the tools), then a summary of the project's ledger if it has entries: critical open entries, human corrections, recent refutations. `LEDGER_STANDING=0` turns the standing text off. |
 | SessionStart (compact) | Tells the agent to call `ledger_view`, because context was compacted. |
 | UserPromptSubmit, PostToolUse | Undelivered human changes, if any. |
 | PreToolUse (first code write) | Once per session, and only if the agent has logged nothing: a one-line nudge to log load-bearing assumptions before editing. |
@@ -81,6 +81,7 @@ Every ledger tool result also carries any pending human changes, so a correction
 | --- | --- | --- |
 | PreCompact hook injects "call `ledger_view` after compaction" | PreCompact steers the compaction summary; `SessionStart` with the `compact` matcher injects the reminder | PreCompact cannot add context to the conversation (current hooks reference). |
 | PostToolUse throttled to once every 20 s | No throttle by default (`LEDGER_POSTTOOL_THROTTLE_SECONDS` to enable) | The check takes about 80 ms, and a throttle would break "correction reaches the agent within one tool call". |
+| "Hook output adds nothing to context when the ledger has no changes" | SessionStart always injects one short paragraph, even for an empty ledger. Every other hook stays silent without news | Relying on the skill alone was not deterministic: agents did not log. The text states the rule and tells the agent to load the deferred MCP tools with ToolSearch. |
 | (none) | One-time PreToolUse nudge at the first code write | In trials, the skill and MCP instructions alone produced 0 ledger entries: the agent stated its key assumption only in the final message, too late to correct. With the nudge, entries were logged and, in the ratelimit run, refuted mid-run and acted on (anecdotal: n is 1-2 per cell). |
 | Side view shares one HTTP API on the MCP server's process | `ledger web` and `ledger tui` are their own processes, over the same `humanActions` code and the same store | Each Claude session starts its own stdio MCP server, so a port per server would collide. One store shared through SQLite WAL is simpler, and moving to the shared server needs only the HTTP transport. |
 | View filtered to project and branch | Project-wide; each entry records its branch, and the header shows the current one | Agents often create a branch mid-task, and strict branch filtering made their own entries vanish. Branch scoping belongs with the shared-server rules (feature-branch entries hidden until confirmed on the default branch). |

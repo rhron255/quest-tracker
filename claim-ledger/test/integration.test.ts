@@ -41,8 +41,11 @@ function textOf(r: unknown): string {
   return ((r as { content: { text: string }[] }).content ?? []).map((c) => c.text).join('\n');
 }
 
-test('hooks are silent on an empty ledger', () => {
-  assert.equal(hook('session-start', { source: 'startup' }), null);
+test('hooks are silent on an empty ledger, except the always-on SessionStart text', () => {
+  // SessionStart is always on: standing instructions even with nothing logged.
+  const start = hook('session-start', { source: 'startup' });
+  assert.match(start.hookSpecificOutput.additionalContext, /^Claim ledger is active for this project\./);
+  assert.equal(start.hookSpecificOutput.additionalContext.split('\n').length, 1, 'just the standing text');
   assert.equal(hook('user-prompt-submit'), null);
   assert.equal(hook('post-tool-use', { tool_name: 'Bash' }), null);
   assert.equal(hook('pre-compact'), null);

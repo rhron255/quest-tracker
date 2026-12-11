@@ -16,13 +16,41 @@ function git(cwd: string, args: string[]): string | undefined {
   }
 }
 
+/**
+ * Turns any form of a git remote into one stable key, so clones, worktrees and
+ * ssh/https checkouts of the same repository share a ledger:
+ *   git@github.com:Org/Repo.git, https://user@github.com/org/repo, ssh://git@github.com:22/org/repo.git
+ *   -> github.com/org/repo
+ * Returns undefined for anything that is not a recognisable remote (e.g. a local path).
+ */
+export function normalizeRemote(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  let u = url.trim();
+  let host: string | undefined;
+  let path: string | undefined;
+  const scp = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/.exec(u); // git@host:org/repo
+  const proto = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+)$/i.exec(u); // scheme://[user@]host[:port]/org/repo
+  if (proto) [, host, path] = proto;
+  else if (scp && !/^[a-z]:[\\/]/i.test(u)) [, host, path] = scp;
+  if (!host || !path) return undefined;
+  path = path.replace(/\.git\/?$/, '').replace(/^\/+|\/+$/g, '');
+  if (!path) return undefined;
+  return `${host}/${path}`.toLowerCase();
+}
+
+/**
+ * Project key, in order: $LEDGER_PROJECT, the normalized `origin` remote, the git
+ * top-level directory, then the directory itself when not in git.
+ */
 export function detectScope(cwd: string): Scope {
   const dir = resolve(cwd);
+  const override = process.env.LEDGER_PROJECT;
   const top = git(dir, ['rev-parse', '--show-toplevel']);
-  if (!top) return { project: dir };
-  const branch = git(top, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  if (!top) return { project: override || dir };
+  // symbolic-ref also works on an unborn branch (a repo with no commits yet); it fails on a detached HEAD.
+  const branch = git(top, ['symbolic-ref', '--short', '-q', 'HEAD']);
   const repo = git(top, ['config', '--get', 'remote.origin.url']);
-  return { project: top, branch: branch === 'HEAD' ? undefined : branch, repo };
+  return { project: override || normalizeRemote(repo) || top, branch, repo };
 }
 
 export function projectDir(): string {

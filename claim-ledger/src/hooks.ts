@@ -32,6 +32,9 @@ function context(event: string, lines: string[]): HookOutput {
   return { json: { hookSpecificOutput: { hookEventName: event, additionalContext: clip(lines) } } };
 }
 
+export const STANDING =
+  'Claim ledger is active for this project. Log load-bearing beliefs BEFORE you build on them, not in your final message: `assume` for something unverified you are acting on (importance "critical" if the task breaks when it is wrong), `fact` for something you checked (needs source and verdict), `claim` for a conclusion you report (needs depends_on). A person may correct entries while you work; corrections arrive as lines starting with "!" and override your beliefs, so re-plan and say in one line what changed. Read the ledger with `ledger_view`. If the tools (MCP server "ledger") are not loaded yet, load them first with ToolSearch ("claim-ledger").';
+
 export const EDIT_NUDGE =
   'Claim ledger: you are about to change code and have not logged anything this session. If this change rests on something you have not verified (how code you have not read behaves, which reading of an ambiguous request you chose, an environment or data detail), log it now with `assume` (importance "critical" if the task breaks when it is wrong), so the user can correct it while you work. Skip this if nothing is load-bearing.';
 
@@ -68,8 +71,10 @@ export async function runHook(event: string, input: HookInput, ledger: Ledger, n
       const entries = await repo.list(project);
       const changes = await ledger.takeChanges(project);
       const text = sessionSummary(entries, changes, { project, branch: scope.branch, afterCompact: src === 'compact' });
-      if (!text) return {};
-      return context('SessionStart', text.split('\n'));
+      // Always on: the standing instructions go in even when the ledger is empty,
+      // so the agent does not depend on the skill being triggered.
+      if (process.env.LEDGER_STANDING === '0') return text ? context('SessionStart', text.split('\n')) : {};
+      return context('SessionStart', [STANDING, ...(text ? text.split('\n') : [])]);
     }
 
     case 'user-prompt-submit':
