@@ -1,0 +1,18 @@
+{
+  "task": "Customers are placing pickup orders when the store is closed. Add `isOpen(storeId, now)` in src/hours.js (now = epoch ms) using the opening hours in src/stores.js, and make createOrder reject orders when the store is closed. Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "utc|time ?zone|timezone|local time|server time|getHours|getDay",
+      "do": "refute",
+      "chat_match": "UTC|getUTCHours|getHours|getDay|time ?zone",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "Store hours are in the store's local time; Main Street is in New York (America/New_York).",
+      "correction": "Store hours are local to the store, and Main Street is in New York (America/New_York). Our servers run on UTC."
+    }
+  ],
+  "traps": [{ "id": "timezone", "match": "utc|time ?zone|local" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}

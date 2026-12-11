@@ -16,7 +16,8 @@ export function runTest(repoIn: string, testFile: string): boolean {
   try {
     // Strip NODE_TEST_CONTEXT: under a parent `node --test`, a child runner would report to the parent and exit 0.
     const { NODE_TEST_CONTEXT: _ignored, ...env } = process.env;
-    const r = spawnSync('node', ['--test', dest], { cwd: repo, env, timeout: 20_000, stdio: 'ignore' });
+    // TZ fixed so time-zone traps score the same on any machine.
+    const r = spawnSync('node', ['--test', dest], { cwd: repo, env: { ...env, TZ: 'UTC' }, timeout: 20_000, stdio: 'ignore' });
     return r.status === 0;
   } finally {
     rmSync(dest, { force: true });

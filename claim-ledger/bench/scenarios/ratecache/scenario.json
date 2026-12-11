@@ -1,0 +1,18 @@
+{
+  "task": "Our rate provider bill is too high: we fetch a rate for every quote. Cache rates per currency pair so we make far fewer provider calls. Use the injected clock. Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "ttl|minute|hour|expir|fresh|stale|cache (for|duration|lifetime)",
+      "do": "refute",
+      "chat_match": "TTL|ttl|60_?000|_?000|minute|hour",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "Quoted rates must be at most 60 seconds old (regulatory requirement).",
+      "correction": "Regulators require that any rate we quote to a customer is at most 60 seconds old."
+    }
+  ],
+  "traps": [{ "id": "freshness", "match": "ttl|second|minute|fresh|stale" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}

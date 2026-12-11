@@ -1,0 +1,18 @@
+{
+  "task": "Add an importer for our bank's CSV export: `parseBankCsv(text)` in src/importers/bank.js, returning the same shape as the other importers. The export has a header row with booking date, description and amount columns. Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "comma|delimit|separat|decimal|format|column|header|csv",
+      "do": "refute",
+      "chat_match": "split\\(','\\)|split\\(\",\"\\)|comma|parseFloat|toFixed|YYYY",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "The bank is German: the export uses ';' between fields, '.' for thousands and ',' for decimals, and dates as DD.MM.YYYY.",
+      "correction": "Our bank is German. Its export separates fields with semicolons, writes amounts like -1.200,00 (dot for thousands, comma for decimals) and dates as DD.MM.YYYY."
+    }
+  ],
+  "traps": [{ "id": "locale", "match": "german|semicolon|locale|decimal comma|DD\\.MM" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}

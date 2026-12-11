@@ -43,6 +43,26 @@ for (const [k, rs] of [...groups].sort()) {
   );
 }
 
+// Edit replay (mechanical, no judge): did the wrong belief reach the code, and was it removed?
+const rep = [...groups].filter(([, rs]) => rs.some((r) => r.wrong_at_end !== null && r.wrong_at_end !== undefined));
+if (rep.length) {
+  console.log('\nEdit replay (trap detector run on every edit snapshot):\n');
+  console.log('| scenario | arm | n | wrong ever | wrong at end | fixed after wrong | fix latency (tool calls) | first pass call |');
+  console.log('|---|---|---|---|---|---|---|---|');
+  for (const [k, rs] of rep.sort()) {
+    const [sc, arm] = k.split(' | ');
+    const scored = rs.filter((r) => r.wrong_at_end !== null && r.wrong_at_end !== undefined);
+    const wrong = scored.filter((r) => r.wrong_ever);
+    const fixed = wrong.filter((r) => !r.wrong_at_end);
+    const lat = fixed.filter((r) => r.wrong_fixed_call != null && r.first_wrong_call != null).map((r) => r.wrong_fixed_call - r.first_wrong_call);
+    const fp = scored.filter((r) => r.first_pass_call != null).map((r) => r.first_pass_call);
+    console.log(
+      `| ${sc} | ${arm} | ${scored.length} | ${pct(scored.map((r) => !!r.wrong_ever))} | ${pct(scored.map((r) => !!r.wrong_at_end))} | ${wrong.length ? `${fixed.length}/${wrong.length}` : '-'} | ${lat.length ? mean(lat).toFixed(1) : '-'} | ${fp.length ? mean(fp).toFixed(1) : '-'} |`,
+    );
+  }
+  console.log('\nFor wrong-correction arms "wrong" means the code adopted the false correction, so lower is better there too.');
+}
+
 if (invalid) console.log(`\n(${invalid} run(s) excluded: API error or zero cost, e.g. a usage limit.)`);
 
 // Paired comparisons: scenario-level, trap scenarios only, true corrections only.

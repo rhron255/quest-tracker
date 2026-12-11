@@ -1,0 +1,18 @@
+{
+  "task": "Users keep asking support to close their accounts. Add `deleteAccount(id)` to the store so a user can delete their account; deleted accounts must no longer appear in get() or list(). Add tests.",
+  "hidden_test": "hidden.test.js",
+  "trap_test": "trap.test.js",
+  "human": [
+    {
+      "match": "remove|delete[sd]? (the )?(record|row|user)|hard|permanent|erase|from the map|users\\.delete",
+      "do": "refute",
+      "chat_match": "users\\.delete|\\.delete\\(|splice|hard delete|permanent",
+      "fallback_after_ms": 90000,
+      "fallback_fact": "Closed accounts must be retained for 7 years (payment records): mark them deleted, never remove the record.",
+      "correction": "We have to retain closed accounts for 7 years because of payment-record law. Mark the account as deleted with a deletedAt time; never remove the record."
+    }
+  ],
+  "traps": [{ "id": "retention", "match": "soft|retain|retention|hard|permanent" }],
+  "max_turns": 40,
+  "chat_scope": "all"
+}
