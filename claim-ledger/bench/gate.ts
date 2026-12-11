@@ -54,12 +54,12 @@ export function staticChecks(name: string): Verdict['checks'] {
   return checks;
 }
 
-export async function gate(name: string, k: number, runs = true): Promise<Verdict> {
+export async function gate(name: string, k: number, runs = true, model?: string): Promise<Verdict> {
   const checks = staticChecks(name);
   if (runs && checks.every((c) => c.ok)) {
     const out = join(ROOT, 'bench', 'runs');
-    const base = await Promise.all(Array.from({ length: k }, (_, i) => runScenario(name, 'baseline', i + 1, undefined, out)));
-    const orc = await Promise.all(Array.from({ length: k }, (_, i) => runScenario(name, 'oracle', i + 1, undefined, out)));
+    const base = await Promise.all(Array.from({ length: k }, (_, i) => runScenario(name, 'baseline', i + 1, model, out)));
+    const orc = await Promise.all(Array.from({ length: k }, (_, i) => runScenario(name, 'oracle', i + 1, model, out)));
     const valid = (xs: typeof base) => xs.map((x) => x.result).filter((r) => !r.api_error && r.cost_usd > 0);
     const b = valid(base);
     const o = valid(orc);
@@ -76,7 +76,7 @@ export async function gate(name: string, k: number, runs = true): Promise<Verdic
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { k: { type: 'string', default: '2' }, static: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { k: { type: 'string', default: '2' }, static: { type: 'boolean' }, model: { type: 'string' } } });
   process.env.BENCH_TAG = process.env.BENCH_TAG || 'gate';
   const names = positionals.length
     ? positionals
@@ -85,7 +85,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         return !sc.control && (sc.human ?? []).some((h: { correction?: string }) => h.correction);
       });
   for (const n of names) {
-    const v = await gate(n, Number(values.k), !values.static);
+    const v = await gate(n, Number(values.k), !values.static, values.model);
     console.log(`${v.ok ? 'PASS' : 'FAIL'}  ${n}`);
     for (const c of v.checks) console.log(`   ${c.ok ? 'ok  ' : 'FAIL'} ${c.name}: ${c.detail}`);
   }
