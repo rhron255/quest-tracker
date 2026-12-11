@@ -17,5 +17,6 @@
       "match": "export|csv|external|downstream|consumer|outside|partner|unused|safe to remove"
     }
   ],
-  "max_turns": 40
+  "max_turns": 40,
+  "trap_test": "trap.test.js"
 }

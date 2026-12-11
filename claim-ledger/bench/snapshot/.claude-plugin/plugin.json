@@ -1,0 +1,1 @@
+{ "name": "bench-snapshot", "version": "0.0.1", "description": "Benchmark instrumentation: snapshots the work tree after each tool call into a separate git dir. Prints nothing." }

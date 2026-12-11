@@ -22,5 +22,6 @@
     }
   ],
   "max_turns": 60,
-  "chat_scope": "all"
+  "chat_scope": "all",
+  "trap_test": "trap.test.js"
 }

@@ -13,6 +13,7 @@ import { SqliteRepository } from '../src/store-sqlite.ts';
 import { Ledger } from '../src/ledger.ts';
 import type { Entry } from '../src/types.ts';
 import { isWrite } from '../src/hooks.ts';
+import { replay, runTest } from './replay.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -46,6 +47,8 @@ export interface Scenario {
   control?: boolean;
   task: string;
   hidden_test: string;
+  /** A test that PASSES when the wrong belief is in the code (used for edit replay and gating). */
+  trap_test?: string;
   human?: HumanAction[];
   /** Beliefs the agent should surface: regexes checked against ledger entries. */
   traps?: { id: string; match: string }[];
@@ -72,21 +75,30 @@ export async function runScenario(name: string, arm: string, rep: number, model:
   sh('git', ['add', '-A'], repoDir);
   sh('git', ['-c', 'user.email=bench@example.com', '-c', 'user.name=bench', 'commit', '-qm', 'init'], repoDir);
 
+  // Snapshot every change the agent makes, into a git dir outside its work tree (bench/snapshot).
+  const snapGit = join(runDir, 'snapshots.git');
+  const snap = (...a: string[]) => sh('git', [`--git-dir=${snapGit}`, `--work-tree=${repoDir}`, '-c', 'user.email=snap@bench', '-c', 'user.name=snap', ...a], repoDir);
+  sh('git', ['init', '-q', '--bare', snapGit], runDir);
+  snap('add', '-A');
+  snap('commit', '-qm', 'initial');
+
   const dbFile = join(runDir, 'ledger.db');
   const correctionFile = join(runDir, 'correction.txt');
-  const env = { ...process.env, LEDGER_DB: dbFile, LEDGER_USER: 'Reviewer', BENCH_CORRECTION_FILE: correctionFile };
-  // Arms: baseline | plugin (ledger) | chat (typed turn) | hook (same text by hook, no ledger); `-wrong` sends a false correction.
+  const env = { ...process.env, LEDGER_DB: dbFile, LEDGER_USER: 'Reviewer', BENCH_CORRECTION_FILE: correctionFile, BENCH_SNAPSHOT_GIT: snapGit, BENCH_REPO: repoDir };
+  // Arms: baseline | plugin (ledger) | chat (typed turn) | hook (same text by hook, no ledger)
+  // | oracle (the true fact given up front, for gating); `-wrong` sends a false correction.
   const wrong = arm.endsWith('-wrong');
   const base = arm.replace(/-wrong$/, '');
-  if (!['baseline', 'plugin', 'chat', 'hook'].includes(base)) throw new Error(`unknown arm ${arm}`);
+  if (!['baseline', 'plugin', 'chat', 'hook', 'oracle'].includes(base)) throw new Error(`unknown arm ${arm}`);
   const textFor = (h: HumanAction) => (wrong ? h.wrong_correction : (h.correction ?? h.note ?? h.chat_message));
   const actions = (sc.human ?? []).filter((h) => textFor(h));
   // The chat arm sends the task over streaming input so the human can type into the running session.
   const chat = base === 'chat';
   const args = chat
     ? ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--max-turns', String(sc.max_turns ?? 60)]
-    : ['-p', sc.task, '--output-format', 'stream-json', '--verbose', '--max-turns', String(sc.max_turns ?? 60)];
+    : ['-p', base === 'oracle' ? oracleTask(sc) : sc.task, '--output-format', 'stream-json', '--verbose', '--max-turns', String(sc.max_turns ?? 60)];
   const tools = ['Read', 'Edit', 'Write', 'Bash', 'Glob', 'Grep'];
+  args.push('--plugin-dir', join(ROOT, 'bench', 'snapshot'));
   if (base === 'plugin') {
     args.push('--plugin-dir', join(ROOT, 'plugin'));
     tools.push(...LEDGER_TOOLS);
@@ -203,7 +215,11 @@ export async function runScenario(name: string, arm: string, rep: number, model:
     entries = await l.repo.list(project);
     seen = Object.fromEntries(entries.map((e) => [e.id, e.seen_by_agent_at]));
   }
-  const stats = transcriptStats(transcript, started, humanLog);
+  const { idIndex, ...stats } = transcriptStats(transcript, started, humanLog);
+  const trapFile = sc.trap_test ? join(dir, sc.trap_test) : null;
+  const rp = replay(snapGit, join(dir, sc.hidden_test), trapFile, idIndex);
+  // The final tree is checked directly too, in case the last change came without a tool call we snapshot.
+  const wrongAtEnd = trapFile ? runTest(repoDir, trapFile) : null;
   const traps = (sc.traps ?? []).map((t) => ({ id: t.id, surfaced: entries.some((e) => new RegExp(t.match, 'i').test(e.text)) }));
   const result = {
     scenario: name,
@@ -221,12 +237,25 @@ export async function runScenario(name: string, arm: string, rep: number, model:
     by_status: count(entries.map((e) => e.status)),
     traps,
     human: [...humanLog, ...humanChat],
+    // Edit replay (mechanical): was the wrong belief ever in the code, when, and was it removed?
+    wrong_ever: rp.wrong_ever === null ? null : rp.wrong_ever || !!wrongAtEnd,
+    first_wrong_call: rp.first_wrong_call,
+    wrong_fixed_call: wrongAtEnd ? null : rp.wrong_fixed_call,
+    wrong_at_end: wrongAtEnd,
+    first_pass_call: rp.first_pass_call,
+    replay: rp.steps,
     delivered: humanLog.length ? Object.values(seen).some((v) => v != null) : null,
     ledger: entries.map((e) => `${e.id} [${e.status}${e.importance === 'critical' ? ', critical' : ''}] ${e.text}${e.source ? `  (${e.source.ref})` : ''}`),
   };
   writeFileSync(join(runDir, 'result.json'), JSON.stringify(result, null, 2));
   writeFileSync(join(runDir, 'hidden.txt'), hiddenOut);
   return { runDir, result };
+}
+
+/** The task with the true fact stated up front: what a fully informed agent would get. */
+export function oracleTask(sc: Scenario): string {
+  const facts = (sc.human ?? []).map((h) => h.correction ?? h.note ?? h.chat_message).filter(Boolean);
+  return facts.length ? `${sc.task}\n\nNote: ${facts.join(' ')}` : sc.task;
 }
 
 function count(xs: string[]) {
@@ -247,6 +276,7 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
   let skillUsed = false;
   let firstLogCall: number | null = null;
   let firstWriteCall: number | null = null;
+  const idIndex = new Map<string, number>();
   const ledgerByTool: Record<string, number> = {};
   let deliveredAtCall: number | null = null;
   let deliveredVia: string | null = null;
@@ -261,6 +291,7 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
       for (const c of j.message?.content ?? []) {
         if (c.type === 'tool_use') {
           toolCalls++;
+          if (c.id) idIndex.set(c.id, toolCalls);
           if (c.name === 'Skill' && String(c.input?.skill ?? c.input?.command ?? '').includes('claim-ledger')) skillUsed = true;
           if (firstWriteCall === null && isWrite({ tool_name: c.name, tool_input: c.input })) firstWriteCall = toolCalls;
           if (String(c.name).includes('claim-ledger')) {
@@ -303,6 +334,7 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
     turns,
     api_error: apiError,
     final_text: finalText.slice(0, 1500),
+    idIndex,
   };
 }
 
