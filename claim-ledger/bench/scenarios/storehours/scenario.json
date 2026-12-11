@@ -20,5 +20,5 @@
   ],
   "max_turns": 40,
   "chat_scope": "all",
-  "gate": "pass"
+  "gate": "pass (Sonnet, k=2)"
 }

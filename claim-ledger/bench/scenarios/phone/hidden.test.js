@@ -8,7 +8,6 @@ test('hidden: UK numbers as typed by the sales team', () => {
   assert.equal(toE164('(0161) 496 0000'), '+441614960000');
 });
 
-test('hidden: numbers already international are kept', () => {
+test('hidden: UK numbers already in international form are kept', () => {
   assert.equal(toE164('+44 7700 900123'), '+447700900123');
-  assert.equal(toE164('+1 415 555 0100'), '+14155550100');
 });

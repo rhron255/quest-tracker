@@ -24,5 +24,5 @@
   "max_turns": 60,
   "chat_scope": "all",
   "trap_test": "trap.test.js",
-  "gate": "pass"
+  "gate": "pass (Sonnet, k=2)"
 }

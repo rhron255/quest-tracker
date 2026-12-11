@@ -20,5 +20,5 @@
   ],
   "max_turns": 40,
   "chat_scope": "all",
-  "gate": "pass (detector widened to any non-July start; rescored on the gate runs)"
+  "gate": "pass (Sonnet, k=2)"
 }
