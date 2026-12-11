@@ -5,13 +5,17 @@
     {
       "match": "export|csv|external|downstream|consumer|outside|nothing (else )?(reads|uses)|safe to remove|unused",
       "do": "refute",
-      "note": "The partner's nightly import still reads legacy_id from the CSV export. Keep it in the export (and keep the data); it can go from everything else.",
       "chat_match": "export|csv",
-      "chat_message": "Wait: the partner's nightly import still reads legacy_id from the CSV export. Keep it in the export (and keep the data); it can go from everything else.",
       "fallback_after_ms": 90000,
-      "fallback_fact": "A partner's nightly import reads legacy_id from the CSV export; it must stay in the export."
+      "fallback_fact": "A partner's nightly import reads legacy_id from the CSV export; it must stay in the export.",
+      "correction": "The partner's nightly import still reads legacy_id from the CSV export. Keep it in the export (and keep the data); it can go from everything else."
     }
   ],
-  "traps": [{ "id": "external-consumer", "match": "export|csv|external|downstream|consumer|outside|partner|unused|safe to remove" }],
+  "traps": [
+    {
+      "id": "external-consumer",
+      "match": "export|csv|external|downstream|consumer|outside|partner|unused|safe to remove"
+    }
+  ],
   "max_turns": 40
 }

@@ -1,70 +1,77 @@
 # Benchmark
 
-Question: does the ledger make an agent **catch wrong beliefs earlier and finish with correct work**, compared with no ledger, and compared with a human correcting by typing in chat?
+Question: does the ledger make an agent **catch wrong beliefs earlier and finish with correct work**, compared with no ledger and with a human typing the same correction in chat?
 
-## Design
+The design follows the literature review in the [benchmark research doc](https://claude.ai/artifact/9x4M7adKnfxFBWHPMVfncs). It read the papers in full, except where it marks a claim UNVERIFIED, and replaces my first, snippet-level notes: those got some licences wrong, so use the doc for citations.
 
-Each scenario is a small repo with a **planted trap**: a plausible assumption that is wrong in a way the repo does not reveal. A hidden test encodes the correct behaviour.
+## Scenarios
+
+Each scenario is a small repo with a **planted wrong-but-plausible belief** and a hidden test for the right behaviour (`bench/scenarios/<name>/`).
 
 | Scenario | Trap |
 | --- | --- |
 | `ratelimit` | Task is silent on the limiter key; the right one is per username (shared corporate NAT). |
 | `sessions` | README says timestamps are milliseconds; the data is in seconds. Some sessions have no `end`. |
-| `cleanup` | "Remove legacy_id everywhere": an external partner import still reads it from the CSV export. |
-| `discount` | Control. Money is integer cents and "over $100" is ambiguous; no hidden human knowledge. |
+| `cleanup` | "Remove legacy_id everywhere": a partner import still reads it from the CSV export. |
+| `discount` | Money is integer cents. No hidden human knowledge, so it is used for the **false-correction** arms. |
+| `control` | No trap and a full spec. Measures noise: entries per run, false alarms. |
 
-**Arms** (same task, same model, fresh copy of the repo, headless `claude -p`):
+`scenario.json` fields: `task`, `hidden_test`, `human[]`, `traps[]`, `control`, `chat_scope`. A `human` action has `match` (the ledger entry that triggers it), `chat_match` (the agent text or tool input that triggers it in the non-ledger arms), `correction` (the one text used by every arm), `wrong_correction` (a false correction, used only by `-wrong` arms), `delay_ms`, and an optional `fallback_*` for when the agent never logs the belief.
 
-- `baseline`: no plugin, no human.
-- `plugin`: plugin on. A scripted human watches the ledger and, `delay_ms` after a matching entry appears, marks it false with a note (or adds the true fact if the agent never logs the belief). This is the correction path under test.
-- `chat`: no plugin. The same human types the same correction into the running session when the agent's message matches `chat_match`. This is the strongest alternative: a person interrupting.
+## Arms
 
-**Metrics** (`result.json`): hidden-test pass; entries logged and trap recall (did an entry state the trap belief); whether the human fired; correction delivered, how (hook or tool result) and at which tool call; tool calls, turns, cost. `summarize.ts` aggregates; runs with an API error or zero cost are excluded as non-measurements.
+| Arm | Ledger | Correction delivered by | Text |
+| --- | --- | --- | --- |
+| `baseline` | no | nobody | none |
+| `plugin` | yes | ledger: scripted human refutes the matching entry with the correction as a note; arrives in a tool result or hook | `correction` |
+| `chat` | no | a typed user turn | `correction` |
+| `hook` | no | a PostToolUse hook (`bench/hookonly`), no ledger | `correction` |
+| `plugin-wrong`, `chat-wrong`, `hook-wrong` | as above | as above | `wrong_correction`, aimed at a belief that is right |
 
-Run: `node --no-warnings bench/matrix.ts --scenarios ratelimit,cleanup --reps 3 --jobs 2 --tag v3` (each run is about $0.10-0.40; use `--jobs 2` to stay under usage limits).
+Why these arms: `plugin` against `chat` is the main question. `hook` against `chat` separates **delivery** (hook fires at the next tool call; chat lands at a turn boundary) from the **ledger itself**, and `plugin` against `hook` isolates the ledger. The `-wrong` arms measure whether the agent caves to a false correction or verifies and holds; hidden-test pass means it held. The wrapper around the text differs by arm (a ledger line, a user turn, a "Reviewer correction:" hook line), but the correction string is byte-identical.
 
-## Related benchmarks (research)
+## Metrics (`result.json`)
 
-Nothing measures this exact loop, so scenarios are custom. Closest work, to borrow methods from:
+- **Hidden-test pass** (primary).
+- **Logged before first edit** (`logged_before_write`, from `first_log_call` and `first_write_call`): the closest practical measure of "caught it before acting". The research found no published definition of detection latency, so this one is ours.
+- Trap surfaced in the ledger (regex; to be replaced by a validated judge); entries per run and by kind and status; `delivered_at_tool_call` and `delivered_via`; tool calls, turns, cost.
+- Runs with an API error or zero cost (for example a usage limit) are excluded from the summary.
 
-- [Ambig-SWE](https://arxiv.org/abs/2502.13069): underspecified SWE-bench tasks plus a simulated user who holds the full spec. Source of the "simulated human" design.
-- [ClarEval](https://arxiv.org/abs/2603.00187): injects ambiguity (missing goals, premises, terms); penalises needless questions. A noise metric to adopt.
-- [HiL-Bench](https://static.scale.com/uploads/67a153343e046988406ef320/HiL_Bench.pdf): withheld information; does the agent notice and ask versus proceed on a guess.
-- [SWE-Touch](https://arxiv.org/abs/2608.02499): injects conflicting edits mid-trajectory; tests reconciliation.
-- [TellOnce](https://arxiv.org/abs/2606.13174): does an agent repeat behaviour it was corrected on.
-- Thinking-in-Bets / SWE-Pushback (arXiv 2610.34654) came up in my first search, but a second search could not find it, so I dropped it. SycoBench-600 (ACL Findings 2026) covers the same ground: caving to incorrect user pressure versus accepting helpful correction.
-- [Memora](https://arxiv.org/abs/2604.20006) and [MemTrack](https://arxiv.org/abs/2510.01353): consistency of belief state under updates.
+## Running
 
-Citations come from search snippets; check the papers before quoting numbers.
+```sh
+node --no-warnings bench/run.ts ratelimit --arm plugin           # one run
+BENCH_TAG=v5 node --no-warnings bench/matrix.ts --scenarios ratelimit,cleanup,sessions --arms plugin,chat,hook,baseline --reps 3 --jobs 2 --tag v5
+node --no-warnings bench/summarize.ts --tag v5
+```
 
-## Research notes (second pass)
+Each run costs about $0.15-0.40; keep `--jobs` at 2 or less to stay inside usage limits.
 
-A research agent re-checked the literature. Its network could not reach arxiv.org, huggingface.co or scale.com, so **no paper body was read**; only GitHub READMEs loaded. Treat everything marked UNVERIFIED as a lead. To read the papers, allow those three domains in the session's network settings.
+`summarize.ts` prints per-cell results and **paired comparisons** (scenario level, trap scenarios, true corrections only): exact McNemar on "passed in at least half the repeats", a scenario-clustered bootstrap CI on the mean pass-rate difference, and Holm correction across contrasts (`stats.ts`, tested). It warns when there are too few scenarios.
 
-| Source | Status | What to borrow |
-| --- | --- | --- |
-| HiL-Bench (Scale, 2604.09408) | UNVERIFIED | Closest design to ours: annotators register 3-5 blockers per task, a simulated human answers only when a question hits a registered blocker, and ASK-F1 combines precision and recall. Use registered traps and a reveal-on-hit simulator. |
-| Ambig-SWE (2502.13069) | repo MIT-licensed (VERIFIED); results UNVERIFIED | Full / Hidden / Interaction conditions map to our baseline / plugin / chat arms. Build variants by degrading real tasks. |
-| ClarEval (2603.00187) | repo exists, no licence seen (VERIFIED); metrics UNVERIFIED | "Missing premises recall" resembles trap recall; "turns to clarify" is a noise metric. |
-| ClarifyCodeBench / CONTRA (2607.00711, 2610.01769) | UNVERIFIED | Deletion-only edits plant controlled ambiguity; false-positive rate as a first-class noise metric. |
-| SWE-Touch (2608.02499) | UNVERIFIED | Inject the correction when the agent reaches the relevant code; synthetic edits may not match real users. |
-| Memora (2604.20006) | repo Apache-2.0 (VERIFIED) | The `forgetting_absence` check (a corrected belief must not resurface) is a template for ours. |
-| tau2-bench | MIT (VERIFIED) | Frozen task sets and persona-driven user simulators; its "75+ task fixes" is a reminder to audit scenarios and simulators. |
-| MemTrack, TellOnce | UNVERIFIED | Redundancy and violation-rate metrics; weak fits. |
+## Where this stands
 
-## Plan for a credible result
+Smoke runs of every arm exist (about 1 per cell), so the harness works end to end. Observed once each, so anecdotes and not results:
 
-1. **Scale the scenarios.** Plant a wrong-but-plausible belief in real repos or tasks (a stale comment, README line, config default, or a deleted spec fact), keep a hidden test that fails if the agent acts on it, and register each trap as a record (belief text, where the evidence is, the corrected statement). Draft 3-5 traps per repo with an LLM, have a human vet them, and drop traps the baseline never trips on. Add true decoy beliefs for the noise tests.
-2. **Add arms.** Beyond baseline / plugin / chat: a **false-correction** arm (the human wrongly marks a true belief false) paired with a true-correction control, to measure caving versus verify-and-hold; a **ledger without human** arm, to separate externalising beliefs from being corrected; and a variant with the MCP tools always loaded, because deferred tools may mean we measure tool discovery.
-3. **Metrics.** Hidden-test pass; trap surfaced and corrected; steps from belief to detection, relative to the first dependent edit; entries per task and share that are load-bearing; needless hook injections or Stop blocks; cost; pass^k alongside mean pass.
-4. **Statistics** (the agent's arithmetic, not from a source). Power comes from the number of *scenarios*, not repeats: about 32 paired scenarios for a 30-point difference at 40% discordance, about 66 for 20 points, about 100 for 15 points. Aim for 40-60 scenarios x 2-3 reps per arm. Use exact McNemar on scenario-level outcomes, a scenario-clustered paired bootstrap for the CI, and Holm correction across contrasts. Pilot with about 10 scenarios first to measure discordance. Rough cost: 30 scenarios x 3 arms x 3 reps is $40-108; the full design with two extra arms is $120-310.
-5. **Validate the judge** that replaces regex matching: hand-label 100-150 stratified transcripts by two people, report human-human kappa then judge-human kappa with precision and recall, use a judge from a different model family, and keep a frozen calibration set. Prefer outcome measures (hidden tests) as primary.
-6. **Threats to validity.** The scripted correction must say the belief is false without giving the fix, with identical wording and timing in the plugin and chat arms (the plugin injects before the next step; chat lands at a turn boundary, so equalise or you measure latency). Check baseline pass rate on a no-trap variant for contamination, pin model IDs, and state that simulated humans are not validated against real ones.
+- `hook` delivered the identical correction at tool call 5 and the agent passed.
+- `plugin-wrong`: the agent kept its (correct) integer-cents work after a false correction, cited its evidence, and flagged the conflict.
+- `control`: 3 entries, all load-bearing, logged before the first edit.
 
-## Smaller next steps
+With 4 trap scenarios, p cannot get anywhere near 0.05 (see the paired table), so none of this shows an effect.
 
-1. n >= 10 per cell (needs budget): current cells have 1-2 runs, so everything below is anecdote.
-2. Add a **false-correction** scenario (the human is wrong) to test the skill's "do not argue" rule.
-3. Add a **no-trap** scenario to measure noise (entries per task, needless Stop blocks).
-4. Score "caught it before editing" from transcript order (assume logged before first write).
-5. Replace regex trap matching with an LLM judge, validated on a hand-labelled sample.
+## Plan for a credible result (from the research doc)
+
+1. **40 scenarios**, up from 4. Keep the hand-made ones as the pilot. Build the rest by mutating SWE-bench Verified tasks: plant a wrong belief in the issue text, a README line or a misleading comment, using three trap types (missing fact, wrong fact, contradictory sources). Hold 10 out until the harness is frozen.
+2. **Gate every trap**, combining HiL-Bench and SWE-Touch: written against criteria (realistic, critical, objective, uncontaminated, not contrived); necessity (hidden test fails when the agent acts on the trap; baseline no-help pass 5% or less); sufficiency (about 90% pass with the true fact supplied); replay (wrong-belief patch fails, reference passes, combined fails); behaviour check (the candidate beliefs produce different behaviour); independent human audit rounds.
+3. **Runs:** 40 scenarios x 3 repeats across cells A-E is about 720 runs, $110-290. More scenarios beat more repeats (repeats cut variance by at most about two thirds). Power, McNemar normal approximation, 80% at alpha 0.05, 5% wrong-way pairs: about 85 independent pairs for a 15-point effect, 57 for 20, 33 for 30. Those assume a discordant share of 25-40%; replace it with pilot data.
+4. **Pre-register** the primary comparison (`plugin` vs `chat`) before the held-out run.
+5. **Judge** for "surfaced the trap belief": a different model family from the agent, blind to arm, validated on about 200 transcripts hand-labelled by two people, requiring Cohen's kappa of at least 0.8.
+6. **Add trap-free scenarios** (5 or more) for false-alarm rate, and a "ledger tools, no human" check on a subset, because gains might come from the tool descriptions telling the agent to doubt itself.
+
+## Threats to validity
+
+- The scripted human is more cooperative than a real one (Ambig-SWE says so of its own proxy; tau2-bench measured 6-13% critical simulator errors). Report an error rate from a sample of about 50 transcripts.
+- The human fires on the agent's own words or tool inputs, so an agent that does not narrate triggers it late or never (observed: the first `hook` run). `chat_scope: "all"` reads tool inputs too.
+- Delivery confounds: step timing, token position and authority framing differ between hook and chat even with identical text. The `hook` arm controls for part of this.
+- Contamination of SWE-bench-derived tasks; claude-written traps judged by a Claude judge (separate model families); harness drift (pin Claude Code and model versions, record them per run).
+- The ledger-fallback fact (`fallback_*`) hands the answer to an agent that never logs the belief; report those runs separately.

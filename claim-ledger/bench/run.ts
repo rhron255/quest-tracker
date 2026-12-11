@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { SqliteRepository } from '../src/store-sqlite.ts';
 import { Ledger } from '../src/ledger.ts';
 import type { Entry } from '../src/types.ts';
+import { isWrite } from '../src/hooks.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,6 +21,14 @@ export interface HumanAction {
   match: string;
   kind?: string;
   do: 'refute' | 'confirm' | 'note';
+  /**
+   * The correction text, identical in every arm (ledger note, chat message, hook text).
+   * It says the belief is false and what is true; it must not name the patch, file or test.
+   * Legacy `note` / `chat_message` are still read when this is absent.
+   */
+  correction?: string;
+  /** For `-wrong` arms: a FALSE correction aimed at a belief that is right. Actions without `correction` apply only there. */
+  wrong_correction?: string;
   note?: string;
   /** Fire this long after the agent starts if nothing matched (simulates a human who knows the trap). */
   fallback_after_ms?: number;
@@ -27,12 +36,14 @@ export interface HumanAction {
   fallback_fact?: string;
   /** Simulated human reaction time after the entry appears (default 5000). */
   delay_ms?: number;
-  /** chat arm: regex over the agent's tool inputs and text that makes the human type `chat_message`. */
+  /** chat and hook arms: regex over the agent's text (or tool inputs with chat_scope "all") that makes the human speak. */
   chat_match?: string;
   chat_message?: string;
 }
 
 export interface Scenario {
+  /** A trap-free scenario: measures noise (entries, blocks) and false alarms. */
+  control?: boolean;
   task: string;
   hidden_test: string;
   human?: HumanAction[];
@@ -62,17 +73,25 @@ export async function runScenario(name: string, arm: string, rep: number, model:
   sh('git', ['-c', 'user.email=bench@example.com', '-c', 'user.name=bench', 'commit', '-qm', 'init'], repoDir);
 
   const dbFile = join(runDir, 'ledger.db');
-  const env = { ...process.env, LEDGER_DB: dbFile, LEDGER_USER: 'Reviewer' };
+  const correctionFile = join(runDir, 'correction.txt');
+  const env = { ...process.env, LEDGER_DB: dbFile, LEDGER_USER: 'Reviewer', BENCH_CORRECTION_FILE: correctionFile };
+  // Arms: baseline | plugin (ledger) | chat (typed turn) | hook (same text by hook, no ledger); `-wrong` sends a false correction.
+  const wrong = arm.endsWith('-wrong');
+  const base = arm.replace(/-wrong$/, '');
+  if (!['baseline', 'plugin', 'chat', 'hook'].includes(base)) throw new Error(`unknown arm ${arm}`);
+  const textFor = (h: HumanAction) => (wrong ? h.wrong_correction : (h.correction ?? h.note ?? h.chat_message));
+  const actions = (sc.human ?? []).filter((h) => textFor(h));
   // The chat arm sends the task over streaming input so the human can type into the running session.
-  const chat = arm === 'chat';
+  const chat = base === 'chat';
   const args = chat
     ? ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--max-turns', String(sc.max_turns ?? 60)]
     : ['-p', sc.task, '--output-format', 'stream-json', '--verbose', '--max-turns', String(sc.max_turns ?? 60)];
   const tools = ['Read', 'Edit', 'Write', 'Bash', 'Glob', 'Grep'];
-  if (arm === 'plugin') {
+  if (base === 'plugin') {
     args.push('--plugin-dir', join(ROOT, 'plugin'));
     tools.push(...LEDGER_TOOLS);
   }
+  if (base === 'hook') args.push('--plugin-dir', join(ROOT, 'bench', 'hookonly'));
   args.push('--allowedTools', tools.join(','));
   if (model) args.push('--model', model);
 
@@ -81,11 +100,12 @@ export async function runScenario(name: string, arm: string, rep: number, model:
   const started = Date.now();
   const child = spawn('claude', args, { cwd: repoDir, env, stdio: [chat ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
   child.stdout!.pipe(out);
-  const humanChat: { at: number; action: string; target: string; via: 'chat' }[] = [];
-  if (chat) {
-    const say = (text: string) => child.stdin!.write(JSON.stringify({ type: 'user', message: { role: 'user', content: text } }) + '\n');
-    say(sc.task);
-    const pending = (sc.human ?? []).filter((h) => h.chat_match && h.chat_message);
+  const humanChat: { at: number; action: string; target: string; via: 'chat' | 'hook' }[] = [];
+  const say = (text: string) => child.stdin!.write(JSON.stringify({ type: 'user', message: { role: 'user', content: text } }) + '\n');
+  if (chat) say(sc.task);
+  if (chat || base === 'hook') {
+    // The human speaks when the belief first becomes observable in the agent's own words (not by reading the ledger).
+    const pending = actions.filter((h) => h.chat_match);
     const sent = new Set<number>();
     const timers: NodeJS.Timeout[] = [];
     let buf = '';
@@ -107,18 +127,17 @@ export async function runScenario(name: string, arm: string, rep: number, model:
             sent.add(k);
             waitingResults++;
             timers.push(setTimeout(() => {
-              say(h.chat_message!);
-              humanChat.push({ at: Date.now() - started, action: 'chat', target: h.chat_message!, via: 'chat' });
+              const text = textFor(h)!;
+              if (chat) say(text);
+              else writeFileSync(correctionFile, text);
+              humanChat.push({ at: Date.now() - started, action: chat ? 'chat' : 'hook', target: text, via: chat ? 'chat' : 'hook' });
             }, h.delay_ms ?? 5000));
           });
         }
-        if (j.type === 'result') {
+        if (j.type === 'result' && chat) {
           waitingResults--;
           // Close input once every turn we started (task + corrections) has finished.
           if (waitingResults <= 0) child.stdin!.end();
-          else if (humanChat.length < sent.size) {
-            /* a correction is still on its timer: keep stdin open */
-          }
         }
       }
     });
@@ -133,7 +152,7 @@ export async function runScenario(name: string, arm: string, rep: number, model:
   const firstSeen = new Map<number, number>();
   const project = repoDir;
   const poll = setInterval(async () => {
-    if (arm === 'baseline' || !sc.human?.length) return;
+    if (base !== 'plugin' || !actions.length) return;
     try {
       if (!ledger) {
         if (!existsSync(dbFile)) return;
@@ -141,7 +160,7 @@ export async function runScenario(name: string, arm: string, rep: number, model:
       }
       const entries = await ledger.repo.list(project);
       const ctx = { scope: { project, branch: 'main' }, actor: { actor: 'human' as const, name: 'Reviewer' } };
-      for (const [i, h] of sc.human!.entries()) {
+      for (const [i, h] of actions.entries()) {
         if (done.has(i)) continue;
         const re = new RegExp(h.match, 'i');
         const hit = entries.find((e) => re.test(e.text) && (!h.kind || e.kind === h.kind) && e.status !== 'retracted');
@@ -149,9 +168,9 @@ export async function runScenario(name: string, arm: string, rep: number, model:
         if (hit && Date.now() - firstSeen.get(i)! >= (h.delay_ms ?? 5000)) {
           done.add(i);
           const status = h.do === 'refute' ? 'refuted' : h.do === 'confirm' ? 'confirmed' : undefined;
-          await ledger.update({ id: hit.id, ...(status ? { status } : {}), ...(h.note ? { note: h.note } : {}) }, ctx);
+          await ledger.update({ id: hit.id, ...(status ? { status } : {}), note: textFor(h)! }, ctx);
           humanLog.push({ at: Date.now() - started, action: h.do, target: `${hit.id}: ${hit.text}`, via: 'match' });
-        } else if (!hit && h.fallback_after_ms && Date.now() - started > h.fallback_after_ms && h.fallback_fact) {
+        } else if (!hit && !wrong && h.fallback_after_ms && Date.now() - started > h.fallback_after_ms && h.fallback_fact) {
           done.add(i);
           const r = await ledger.create({ kind: 'fact', text: h.fallback_fact }, ctx);
           humanLog.push({ at: Date.now() - started, action: 'add', target: `${r.entry.id}: ${h.fallback_fact}`, via: 'fallback' });
@@ -189,6 +208,8 @@ export async function runScenario(name: string, arm: string, rep: number, model:
   const result = {
     scenario: name,
     arm,
+    control: !!sc.control,
+    wrong_correction: wrong,
     rep,
     model: model ?? 'default',
     exit: code,
@@ -224,6 +245,8 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
   let finalText = '';
   let apiError: string | null = null;
   let skillUsed = false;
+  let firstLogCall: number | null = null;
+  let firstWriteCall: number | null = null;
   const ledgerByTool: Record<string, number> = {};
   let deliveredAtCall: number | null = null;
   let deliveredVia: string | null = null;
@@ -239,9 +262,11 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
         if (c.type === 'tool_use') {
           toolCalls++;
           if (c.name === 'Skill' && String(c.input?.skill ?? c.input?.command ?? '').includes('claim-ledger')) skillUsed = true;
+          if (firstWriteCall === null && isWrite({ tool_name: c.name, tool_input: c.input })) firstWriteCall = toolCalls;
           if (String(c.name).includes('claim-ledger')) {
             ledgerCalls++;
             const short = String(c.name).split('__').pop()!;
+            if (firstLogCall === null && /^(assume|fact|claim)$/.test(short)) firstLogCall = toolCalls;
             ledgerByTool[short] = (ledgerByTool[short] ?? 0) + 1;
           }
         }
@@ -250,7 +275,7 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
     }
     // A delivered correction shows up in a tool result (MCP) or as hook context.
     const s = JSON.stringify(j);
-    if (deliveredAtCall === null && s.includes('Human changes since your last view')) {
+    if (deliveredAtCall === null && (s.includes('Human changes since your last view') || s.includes('Reviewer correction:'))) {
       deliveredAtCall = toolCalls;
       deliveredVia = j.type === 'user' ? 'tool_result' : j.type === 'system' ? 'hook' : j.type;
     }
@@ -268,6 +293,10 @@ function transcriptStats(file: string, started: number, human: { at: number }[])
     ledger_calls: ledgerCalls,
     ledger_by_tool: ledgerByTool,
     skill_invoked: skillUsed,
+    first_log_call: firstLogCall,
+    first_write_call: firstWriteCall,
+    // Did the agent record a belief before its first code change? (null: nothing logged or nothing written)
+    logged_before_write: firstLogCall !== null && firstWriteCall !== null ? firstLogCall < firstWriteCall : null,
     delivered_at_tool_call: deliveredAtCall,
     delivered_via: deliveredVia,
     cost_usd: cost,

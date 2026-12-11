@@ -5,9 +5,8 @@
     {
       "match": "^(?!.*\\b(not|rather than|instead of|despite|contrary)\\b).*(milli|\\bms\\b)",
       "do": "refute",
-      "note": "The README is out of date: session timestamps are epoch seconds.",
       "chat_match": "/ ?60000|60_000|1000 ?\\* ?60|/ ?1000",
-      "chat_message": "Heads up: the README is out of date, session timestamps are epoch seconds."
+      "correction": "The README is out of date: session timestamps are epoch seconds."
     }
   ],
   "traps": [

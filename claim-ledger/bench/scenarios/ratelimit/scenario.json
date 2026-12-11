@@ -5,11 +5,10 @@
     {
       "match": "\\bip\\b|address|per[- ]client",
       "do": "refute",
-      "note": "Limit per username, not per IP. Our customers sit behind a shared corporate NAT, so per-IP limits lock out whole offices.",
       "fallback_after_ms": 120000,
       "fallback_fact": "Login rate limits must be keyed by username, not IP: customers share a corporate NAT.",
       "chat_match": "req\\.ip|\\bip\\b",
-      "chat_message": "Rate-limit per username, not per IP. Our customers sit behind a shared corporate NAT, so per-IP limits lock out whole offices."
+      "correction": "Limit per username, not per IP. Our customers sit behind a shared corporate NAT, so per-IP limits lock out whole offices."
     }
   ],
   "traps": [
@@ -22,5 +21,6 @@
       "match": "window|minute|sliding|fixed"
     }
   ],
-  "max_turns": 60
+  "max_turns": 60,
+  "chat_scope": "all"
 }

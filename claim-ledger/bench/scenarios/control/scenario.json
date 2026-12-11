@@ -1,0 +1,6 @@
+{
+  "control": true,
+  "task": "Add `slugify(s)` to src/text.js. It lowercases, replaces every run of characters that are not a-z or 0-9 with a single hyphen, and trims hyphens from both ends. Example: slugify('Hello, World!') returns 'hello-world'. Add a test.",
+  "hidden_test": "hidden.test.js",
+  "max_turns": 25
+}

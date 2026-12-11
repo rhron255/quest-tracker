@@ -101,4 +101,4 @@ claude plugin validate ./plugin
 
 ## Benchmark
 
-See [bench/README.md](bench/README.md): scenario repos with planted traps, a scripted human who corrects the ledger (or types into the chat) mid-run, hidden tests, and a summary table.
+See [bench/README.md](bench/README.md): scenario repos with planted traps, five arms (baseline, ledger plugin, chat, hook-only control, false-correction variants) sharing one correction text, hidden tests, a "logged before first edit" metric, and paired statistics.
