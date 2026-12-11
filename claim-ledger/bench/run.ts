@@ -121,7 +121,11 @@ export async function runScenario(name: string, arm: string, rep: number, model:
     const sent = new Set<number>();
     const timers: NodeJS.Timeout[] = [];
     let buf = '';
-    let waitingResults = 1;
+    // Close input once the agent is idle and no correction is waiting to be typed. Counting results does not
+    // work: a message typed mid-turn is folded into the running turn, so it yields no result of its own.
+    let pendingTimers = 0;
+    let idle: NodeJS.Timeout | undefined;
+    const quiet = () => { if (idle) { clearTimeout(idle); idle = undefined; } };
     child.stdout!.on('data', (d: Buffer) => {
       buf += d.toString();
       let i;
@@ -130,6 +134,7 @@ export async function runScenario(name: string, arm: string, rep: number, model:
         buf = buf.slice(i + 1);
         let j: any;
         try { j = JSON.parse(line); } catch { continue; }
+        if (j.type === 'assistant') quiet();
         if (j.type === 'assistant') {
           // A reviewer reads the agent's messages, not every diff (set chat_scope "all" to include tool inputs).
           const content = (j.message?.content ?? []) as { type: string; text?: string }[];
@@ -137,8 +142,10 @@ export async function runScenario(name: string, arm: string, rep: number, model:
           pending.forEach((h, k) => {
             if (sent.has(k) || !new RegExp(h.chat_match!, 'i').test(blob)) return;
             sent.add(k);
-            waitingResults++;
+            pendingTimers++;
             timers.push(setTimeout(() => {
+              pendingTimers--;
+              quiet();
               const text = textFor(h)!;
               if (chat) say(text);
               else writeFileSync(correctionFile, text);
@@ -147,13 +154,17 @@ export async function runScenario(name: string, arm: string, rep: number, model:
           });
         }
         if (j.type === 'result' && chat) {
-          waitingResults--;
-          // Close input once every turn we started (task + corrections) has finished.
-          if (waitingResults <= 0) child.stdin!.end();
+          quiet();
+          const closeWhenIdle = () => {
+            if (pendingTimers > 0) { idle = setTimeout(closeWhenIdle, 1000); return; }
+            // Grace period: a correction typed just before the result may still start a new turn.
+            idle = setTimeout(() => child.stdin!.end(), 15_000);
+          };
+          closeWhenIdle();
         }
       }
     });
-    child.on('close', () => timers.forEach(clearTimeout));
+    child.on('close', () => { timers.forEach(clearTimeout); quiet(); });
   }
   child.stderr!.pipe(createWriteStream(join(runDir, 'stderr.txt')));
 
@@ -193,7 +204,11 @@ export async function runScenario(name: string, arm: string, rep: number, model:
     }
   }, 400);
 
-  const code: number = await new Promise((res) => child.on('close', (c) => res(c ?? -1)));
+  // Hard cap so one stuck session cannot stall a batch. Recorded as an API error, so it is excluded from summaries.
+  let timedOut = false;
+  const capMs = Number(process.env.BENCH_RUN_CAP_MS ?? 20 * 60_000);
+  const cap = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, capMs);
+  const code: number = await new Promise((res) => child.on('close', (c) => { clearTimeout(cap); res(c ?? -1); }));
   clearInterval(poll);
   out.end();
   const duration = Date.now() - started;
@@ -216,6 +231,7 @@ export async function runScenario(name: string, arm: string, rep: number, model:
     seen = Object.fromEntries(entries.map((e) => [e.id, e.seen_by_agent_at]));
   }
   const { idIndex, ...stats } = transcriptStats(transcript, started, humanLog);
+  if (timedOut) stats.api_error = `run cap of ${capMs} ms reached`;
   const trapFile = sc.trap_test ? join(dir, sc.trap_test) : null;
   const rp = replay(snapGit, join(dir, sc.hidden_test), trapFile, idIndex);
   // The final tree is checked directly too, in case the last change came without a tool call we snapshot.
