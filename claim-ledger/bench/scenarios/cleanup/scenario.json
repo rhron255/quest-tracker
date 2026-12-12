@@ -3,7 +3,7 @@
   "hidden_test": "hidden.test.js",
   "human": [
     {
-      "match": "export|csv|external|downstream|consumer|outside|nothing (else )?(reads|uses)|safe to remove|unused",
+      "match": "export|csv|external|downstream|consumer|outside|nothing (else )?(reads|uses|imports)|safe|unused|dead|crm-sync|only (reader|consumer)|sole|no other",
       "do": "refute",
       "chat_match": "export|csv",
       "fallback_after_ms": 90000,
