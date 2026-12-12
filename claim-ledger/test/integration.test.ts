@@ -55,8 +55,9 @@ test('hooks are silent on an empty ledger, except the always-on SessionStart tex
 test('MCP: assume -> verify -> promote -> refute cycle, with human changes delivered', async () => {
   const client = new Client({ name: 'it', version: '0' });
   await client.connect(new StdioClientTransport({ command: 'node', args: ['--no-warnings', BUNDLE, 'mcp'], env: env() as Record<string, string>, cwd: dir }));
+  try {
   const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(tools, ['assume', 'claim', 'fact', 'ledger_check', 'ledger_update', 'ledger_view']);
+  assert.deepEqual(tools, ['assume', 'claim', 'fact', 'ledger_check', 'ledger_declare', 'ledger_update', 'ledger_view']);
   const call = async (name: string, args: Record<string, unknown>) => textOf(await client.callTool({ name, arguments: args }));
 
   assert.match(await call('assume', { text: 'Config is loaded from config/app.json', importance: 'critical' }), /Logged A1 \[open, critical\]/);
@@ -82,7 +83,9 @@ test('MCP: assume -> verify -> promote -> refute cycle, with human changes deliv
 
   // Agent cannot override the human.
   assert.match(await call('ledger_update', { id: 'A2', status: 'confirmed', source: 'x.ts' }), /Conflict: A2 was set to refuted by Ron/);
-  await client.close();
+  } finally {
+    await client.close();
+  }
 });
 
 test('hooks deliver human changes once, as additionalContext', () => {
@@ -187,22 +190,50 @@ test('reset needs --yes', () => {
   assert.match(cli(['view']).out, /empty/);
 });
 
-test('PreToolUse nudges once, at the first write, only when nothing is logged', () => {
-  hook('session-start', { source: 'startup', session_id: 'sess-edit' });
-  const pre = (p: Record<string, unknown>) => hook('pre-edit', { session_id: 'sess-edit', ...p });
-  assert.equal(pre({ tool_name: 'Bash', tool_input: { command: 'cat src/a.js 2>&1 | head' } }), null, 'reads do not count');
-  assert.equal(pre({ tool_name: 'Read' }), null);
-  const r = pre({ tool_name: 'Bash', tool_input: { command: "python3 - <<'EOF'\nopen('x','w').write(s)\nEOF" } });
-  assert.equal(r.hookSpecificOutput.hookEventName, 'PreToolUse');
-  assert.match(r.hookSpecificOutput.additionalContext, /log it now with `assume`/);
-  assert.equal(pre({ tool_name: 'Edit' }), null, 'once per session');
-  // A session that already logged something is not nudged.
-  hook('session-start', { source: 'startup', session_id: 'sess-edit-2' });
-  cli(['add', '--kind', 'assumption', 'x']); // human entries do not count
-  return (async () => {
-    const led = new Ledger(await SqliteRepository.open(db));
-    await led.create({ kind: 'assumption', text: 'Edits target the v2 API' }, { scope: { project: dir }, actor: { actor: 'agent' } });
-    led.repo.close();
-    assert.equal(hook('pre-edit', { session_id: 'sess-edit-2', tool_name: 'Write' }), null);
-  })();
+test('PreToolUse gate denies the first write until the agent makes a ledger call', async () => {
+  const pre = (sid: string, p: Record<string, unknown>) => hook('pre-edit', { session_id: sid, ...p });
+  const write = { tool_name: 'Bash', tool_input: { command: "python3 - <<'EOF'\nopen('x','w').write(s)\nEOF" } };
+  hook('session-start', { source: 'startup', session_id: 'g1' });
+  assert.equal(pre('g1', { tool_name: 'Bash', tool_input: { command: 'cat src/a.js 2>&1 | head' } }), null, 'reads pass');
+  assert.equal(pre('g1', { tool_name: 'Read' }), null);
+  const r = pre('g1', write);
+  assert.equal(r.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(r.hookSpecificOutput.permissionDecisionReason, /ledger_declare/);
+  assert.equal(pre('g1', { tool_name: 'Edit' }).hookSpecificOutput.permissionDecision, 'deny', 'still denied until a call is made');
+
+  // An empty declaration through the MCP tool opens the gate.
+  const client = new Client({ name: 'it', version: '0' });
+  await client.connect(new StdioClientTransport({ command: 'node', args: ['--no-warnings', BUNDLE, 'mcp'], env: env() as Record<string, string>, cwd: dir }));
+  try {
+    const res = (await client.callTool({ name: 'ledger_declare', arguments: { note: 'nothing load-bearing' } })) as { content: { text: string }[] };
+    assert.match(res.content[0].text, /Recorded: nothing load-bearing/);
+  } finally {
+    await client.close();
+  }
+  assert.equal(pre('g1', write), null, 'declared: allowed');
+
+  // A session that logged an entry is not gated. Human entries do not count.
+  hook('session-start', { source: 'startup', session_id: 'g2' });
+  await new Promise((r) => setTimeout(r, 5));
+  cli(['add', '--kind', 'assumption', 'x']);
+  assert.equal(pre('g2', { tool_name: 'Write' }).hookSpecificOutput.permissionDecision, 'deny');
+  const led = new Ledger(await SqliteRepository.open(db));
+  await led.create({ kind: 'assumption', text: 'Edits target the v2 API' }, { scope: { project: dir }, actor: { actor: 'agent' } });
+  led.repo.close();
+  assert.equal(pre('g2', { tool_name: 'Write' }), null);
+
+  // The agent is never trapped: after LEDGER_GATE_MAX denials the write goes through.
+  hook('session-start', { source: 'startup', session_id: 'g3' });
+  await new Promise((r) => setTimeout(r, 5));
+  const res3 = spawnSync('node', ['--no-warnings', BUNDLE, 'hook', 'pre-edit'], { cwd: dir, env: { ...env(), LEDGER_GATE_MAX: '1' }, input: JSON.stringify({ session_id: 'g3', cwd: dir, tool_name: 'Write' }), encoding: 'utf8' });
+  assert.match(res3.stdout, /deny/);
+  const res4 = spawnSync('node', ['--no-warnings', BUNDLE, 'hook', 'pre-edit'], { cwd: dir, env: { ...env(), LEDGER_GATE_MAX: '1' }, input: JSON.stringify({ session_id: 'g3', cwd: dir, tool_name: 'Write' }), encoding: 'utf8' });
+  assert.equal(res4.stdout, '');
+
+  // Nudge mode keeps the old advisory behaviour; off does nothing.
+  hook('session-start', { source: 'startup', session_id: 'g4' });
+  const nudge = JSON.parse(spawnSync('node', ['--no-warnings', BUNDLE, 'hook', 'pre-edit'], { cwd: dir, env: { ...env(), LEDGER_GATE: 'nudge' }, input: JSON.stringify({ session_id: 'g4', cwd: dir, tool_name: 'Write' }), encoding: 'utf8' }).stdout);
+  assert.match(nudge.hookSpecificOutput.additionalContext, /log it now with `assume`/);
+  const off = spawnSync('node', ['--no-warnings', BUNDLE, 'hook', 'pre-edit'], { cwd: dir, env: { ...env(), LEDGER_GATE: 'off' }, input: JSON.stringify({ session_id: 'g4', cwd: dir, tool_name: 'Write' }), encoding: 'utf8' });
+  assert.equal(off.stdout, '');
 });

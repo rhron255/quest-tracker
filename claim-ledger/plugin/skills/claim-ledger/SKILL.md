@@ -1,6 +1,6 @@
 ---
 name: claim-ledger
-description: Keep an explicit, human-correctable ledger of the load-bearing assumptions, verified facts and conclusions behind a coding task, using the claim-ledger MCP tools (assume, fact, claim, ledger_view, ledger_update, ledger_check). Use when about to change code based on a guess, choose between readings of an ambiguous request, rely on an unchecked environment or data detail, or report a root cause or "done"; and whenever a tool result or hook shows human changes to the ledger (lines starting with "!").
+description: Keep an explicit, human-correctable ledger of the load-bearing assumptions, verified facts and conclusions behind a coding task, using the claim-ledger MCP tools (assume, fact, claim, ledger_view, ledger_update, ledger_check, ledger_declare). Use when about to change code based on a guess, choose between readings of an ambiguous request, rely on an unchecked environment or data detail, or report a root cause or "done"; and whenever a tool result or hook shows human changes to the ledger (lines starting with "!").
 ---
 
 # Claim ledger
@@ -38,4 +38,4 @@ Lines starting with `!` are a person's corrections, and they override your belie
 
 ## Do not log
 
-Trivia, restatements of the user's words, plan steps, or anything the task does not rest on. A typical task has about 2–10 entries. For a trivial task, zero entries is fine.
+Trivia, restatements of the user's words, plan steps, or anything the task does not rest on. A typical task has about 2–10 entries. For a trivial task, zero entries is fine, but your first code change is blocked until you make one ledger call: call `ledger_declare` with "nothing load-bearing" when there is nothing to log.

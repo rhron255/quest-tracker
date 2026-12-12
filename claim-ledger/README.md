@@ -55,7 +55,7 @@ hooks ── ledger hook <event> ───────┘      (reads human even
 
 | Piece | Where |
 | --- | --- |
-| Six MCP tools: `assume`, `fact`, `claim`, `ledger_view`, `ledger_update`, `ledger_check` | `src/mcp.ts` |
+| Seven MCP tools: `assume`, `fact`, `claim`, `ledger_view`, `ledger_update`, `ledger_check`, `ledger_declare` | `src/mcp.ts` |
 | Rules: facts need a source, cascading staleness, human decisions win, dedup, delivery | `src/ledger.ts` |
 | Storage behind one `Repository` interface, ready for a Postgres implementation | `src/types.ts`, `src/store-sqlite.ts` |
 | Hooks | `src/hooks.ts`, `plugin/hooks/hooks.json` |
@@ -69,7 +69,7 @@ Hooks print nothing unless there is something new:
 | SessionStart (startup, resume, clear) | **Always on.** A short standing instruction (log beliefs before building on them; corrections arrive as `!` lines; how to load the tools), then a summary of the project's ledger if it has entries: critical open entries, human corrections, recent refutations. `LEDGER_STANDING=0` turns the standing text off. |
 | SessionStart (compact) | Tells the agent to call `ledger_view`, because context was compacted. |
 | UserPromptSubmit, PostToolUse | Undelivered human changes, if any. |
-| PreToolUse (first code write) | Once per session, and only if the agent has logged nothing: a one-line nudge to log load-bearing assumptions before editing. |
+| PreToolUse (code writes) | **A gate.** Until the agent has made one ledger call this session (logged an entry, or called `ledger_declare` with "nothing load-bearing"), code writes are denied with a message saying what to call. It gives up after 3 denials (`LEDGER_GATE_MAX`) so a missing tool never traps the agent. `LEDGER_GATE=nudge` restores the old one-time reminder; `LEDGER_GATE=off` disables it. |
 | PreCompact | Tells the compaction summary to keep ledger ids and human corrections. |
 | Stop | Blocks once if a human changed the ledger while the agent was finishing, or if critical assumptions from this session are still unverified. |
 
@@ -82,7 +82,7 @@ Every ledger tool result also carries any pending human changes, so a correction
 | PreCompact hook injects "call `ledger_view` after compaction" | PreCompact steers the compaction summary; `SessionStart` with the `compact` matcher injects the reminder | PreCompact cannot add context to the conversation (current hooks reference). |
 | PostToolUse throttled to once every 20 s | No throttle by default (`LEDGER_POSTTOOL_THROTTLE_SECONDS` to enable) | The check takes about 80 ms, and a throttle would break "correction reaches the agent within one tool call". |
 | "Hook output adds nothing to context when the ledger has no changes" | SessionStart always injects one short paragraph, even for an empty ledger. Every other hook stays silent without news | Relying on the skill alone was not deterministic: agents did not log. The text states the rule and tells the agent to load the deferred MCP tools with ToolSearch. |
-| (none) | One-time PreToolUse nudge at the first code write | In trials, the skill and MCP instructions alone produced 0 ledger entries: the agent stated its key assumption only in the final message, too late to correct. With the nudge, entries were logged and, in the ratelimit run, refuted mid-run and acted on (anecdotal: n is 1-2 per cell). |
+| (none) | PreToolUse gate (was a one-time nudge) at the first code write | In trials, the skill and MCP instructions alone produced 0 ledger entries: the agent stated its key assumption only in the final message, too late to correct. With the nudge, entries were logged and, in the ratelimit run, refuted mid-run and acted on (anecdotal: n is 1-2 per cell). |
 | Side view shares one HTTP API on the MCP server's process | `ledger web` and `ledger tui` are their own processes, over the same `humanActions` code and the same store | Each Claude session starts its own stdio MCP server, so a port per server would collide. One store shared through SQLite WAL is simpler, and moving to the shared server needs only the HTTP transport. |
 | View filtered to project and branch | Project-wide; each entry records its branch, and the header shows the current one | Agents often create a branch mid-task, and strict branch filtering made their own entries vanish. Branch scoping belongs with the shared-server rules (feature-branch entries hidden until confirmed on the default branch). |
 | `seen_by_agent_at` per entry | Kept, plus a per-project delivery cursor over the event log | Exactly-once delivery across hooks and tool results, including several changes to one entry. |

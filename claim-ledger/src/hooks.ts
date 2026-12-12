@@ -33,7 +33,10 @@ function context(event: string, lines: string[]): HookOutput {
 }
 
 export const STANDING =
-  'Claim ledger is active for this project. Log load-bearing beliefs BEFORE you build on them, not in your final message: `assume` for something unverified you are acting on (importance "critical" if the task breaks when it is wrong), `fact` for something you checked (needs source and verdict), `claim` for a conclusion you report (needs depends_on). A person may correct entries while you work; corrections arrive as lines starting with "!" and override your beliefs, so re-plan and say in one line what changed. Read the ledger with `ledger_view`. If the tools (MCP server "ledger") are not loaded yet, load them first with ToolSearch ("claim-ledger").';
+  'Claim ledger is active for this project. Log load-bearing beliefs BEFORE you build on them, not in your final message: `assume` for something unverified you are acting on (importance "critical" if the task breaks when it is wrong), `fact` for something you checked (needs source and verdict), `claim` for a conclusion you report (needs depends_on). A person may correct entries while you work; corrections arrive as lines starting with "!" and override your beliefs, so re-plan and say in one line what changed. Your first code change is blocked until you make one ledger call: log an `assume`, or call `ledger_declare` with note "nothing load-bearing". Read the ledger with `ledger_view`. If the tools (MCP server "ledger") are not loaded yet, load them first with ToolSearch ("claim-ledger").';
+
+export const GATE_DENY =
+  'Claim ledger: before your first code change, make one ledger call. Log what this change relies on with `assume` (importance "critical" if the task breaks when it is wrong), or, if nothing is load-bearing, call `ledger_declare` with note "nothing load-bearing". Then repeat this edit. (If the ledger tools are not loaded, load them with ToolSearch "claim-ledger".)';
 
 export const EDIT_NUDGE =
   'Claim ledger: you are about to change code and have not logged anything this session. If this change rests on something you have not verified (how code you have not read behaves, which reading of an ambiguous request you chose, an environment or data detail), log it now with `assume` (importance "critical" if the task breaks when it is wrong), so the user can correct it while you work. Skip this if nothing is load-bearing.';
@@ -99,15 +102,25 @@ export async function runHook(event: string, input: HookInput, ledger: Ledger, n
 
     case 'pre-edit':
     case 'PreToolUse': {
-      // One nudge per session, at the first code change, only if nothing is logged yet.
-      if (process.env.LEDGER_EDIT_NUDGE === '0' || !sid) return {};
+      // Mode: deny (default) blocks the first code change until the agent has made a ledger call;
+      // nudge only adds a one-time reminder; off does nothing.
+      const mode = process.env.LEDGER_GATE ?? (process.env.LEDGER_EDIT_NUDGE === '0' ? 'off' : 'deny');
+      if (mode === 'off' || !sid) return {};
       if (!isWrite(input)) return {};
       const session = (await repo.getSession(sid)) ?? { session_id: sid, project, started_at: now, stop_nudged: null, last_post_tool_check: null };
-      if (session.edit_nudged) return {};
-      await repo.saveSession({ ...session, edit_nudged: now });
       const mine = (await repo.list(project)).filter((e) => e.created_by.actor === 'agent' && e.created_at >= session.started_at);
-      if (mine.length) return {};
-      return context('PreToolUse', [EDIT_NUDGE]);
+      if (mine.length || (await ledger.declaredAt(project)) >= session.started_at) return {};
+      if (mode === 'nudge') {
+        if (session.edit_nudged) return {};
+        await repo.saveSession({ ...session, edit_nudged: now });
+        return context('PreToolUse', [EDIT_NUDGE]);
+      }
+      // Never trap the agent: if the tools are unavailable it can still proceed after a few denials.
+      const key = `gate:${sid}`;
+      const denied = Number((await repo.getMeta(key)) ?? 0);
+      if (denied >= Number(process.env.LEDGER_GATE_MAX ?? 3)) return {};
+      await repo.setMeta(key, String(denied + 1));
+      return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: GATE_DENY } } };
     }
 
     case 'pre-compact':

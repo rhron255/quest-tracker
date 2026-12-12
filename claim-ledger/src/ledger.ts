@@ -359,6 +359,15 @@ export class Ledger {
       .sort((a, b) => b.similarity - a.similarity);
   }
 
+  /** The agent states it has nothing load-bearing to log. Counts as a ledger call for the pre-edit gate. */
+  async declare(project: string, now = Date.now()): Promise<void> {
+    await this.repo.setMeta(`declared:${project}`, String(now));
+  }
+
+  async declaredAt(project: string): Promise<number> {
+    return Number((await this.repo.getMeta(`declared:${project}`)) ?? 0);
+  }
+
   async check(text: string, ctx: Ctx): Promise<Match[]> {
     const t = String(text ?? '').trim();
     if (!t) throw new LedgerError('empty', 'Pass the statement you are about to log.');

@@ -1,4 +1,4 @@
-// The MCP server: six small tools over stdio.
+// The MCP server: seven small tools over stdio.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -13,6 +13,7 @@ export const INSTRUCTIONS = `Claim ledger: a shared, human-editable record of wh
 - assume: log a load-bearing belief you are acting on without having checked it.
 - fact: log something you checked (needs source + verdict). To verify an existing assumption, use ledger_update on it instead.
 - claim: log a conclusion you tell the user, with depends_on.
+- ledger_declare: before your first code change, if you have nothing to log, say so in one line (it is required before editing).
 - A human may mark entries false, confirm them, or add notes at any time. Their changes appear in tool results and hook messages prefixed with "!". Treat them as overriding your beliefs: re-plan, and say in one line what changed.`;
 
 function text(t: string, isError = false) {
@@ -159,6 +160,20 @@ export function buildServer(ledger: Ledger, ctxFn: () => Ctx): McpServer {
         return matches
           .map((m) => `${m.entry.id} [${statusLabel(m.entry)}] ${m.entry.text}  (similarity ${m.similarity.toFixed(2)}${m.contradiction ? ', possible contradiction' : ''})`)
           .join('\n');
+      }),
+  );
+
+  server.registerTool(
+    'ledger_declare',
+    {
+      description:
+        'Call this before your first code change when you have nothing to log. Say in one line what the change relies on, or "nothing load-bearing". Cheap; it also returns any corrections a person has made. Not needed if you already logged an entry this session.',
+      inputSchema: { note: z.string().max(280).optional().describe('One line: what this change relies on, or "nothing load-bearing".') },
+    },
+    async ({ note }) =>
+      run(async (ctx) => {
+        await ledger.declare(ctx.scope.project);
+        return `Recorded${note?.trim() ? `: ${note.trim()}` : ''}. Nothing was added to the ledger.`;
       }),
   );
 
